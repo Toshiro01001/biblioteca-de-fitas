@@ -47,3 +47,22 @@ Biblioteca nova: `uisfx` 0.4.0 (MIT, licença em `licencas/uisfx-MIT.txt`), comp
 ## Sons de cena (19/11/2026)
 
 Quatro arquivos MP3 de cerca de 300 KB no total, em `sons/`, servidos do próprio site: a política de segurança (CSP) não mudou (`media-src 'self'`). Sem requisição externa, sem dado pessoal. Nada é baixado antes de o Som ser ligado e os sons "de fundo" só tocam depois de um gesto do usuário. Licenças: magedu CC BY 4.0, grcekh CC0, newlocknew CC BY-NC 4.0 (uso não comercial), com crédito no rodapé e em `licencas/sons-freesound.txt`. Testes passaram em 1280x900, iPhone 13 e 320 px.
+
+## Reforma com a criação premium (09/12/2026)
+
+Escopo: a parede de TVs do topo, o vidro por cima da página, a letra à mão, o rodapé em retícula e a retirada dos quatro sons de arquivo.
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Política de segurança (CSP) | Bom | Não mudou. Nenhum script nem estilo dentro do HTML. O componente do rodapé vinha com uma `<style>` criada por script; o estilo foi levado para o arquivo de estilo, para a política continuar fechada. |
+| Endereços de fora | Bom | Nenhum novo. O three.js, a fonte de letra à mão e as fotos da parede são servidos do próprio site. O único link externo continua sendo o da assinatura. |
+| Código de terceiros | Atenção | Entrou o three.js 0.170.0 (licença MIT), carregado só depois que a página abriu, e a fonte Covered By Your Grace (SIL OFL). As licenças estão em `licencas/`. |
+| Arquivos de áudio | Melhorou | Saíram os quatro sons do Freesound, a pasta `sons/` e a licença deles. Um desses sons era só para uso não comercial; essa restrição deixou de existir. O site não tem mais arquivo de áudio. |
+| Dados no navegador | Bom | `biblioteca-fitas:som` (interruptor e volume) e a nova `biblioteca-fitas:cena` (aparelho lento prefere a foto, por 7 dias). Nada pessoal. |
+| Texto tratado como texto | Bom | O título da fita vai para a tela da TV por desenho em canvas e para a etiqueta pelo React. Nada vira HTML. |
+| Componentes de terceiros | Bom | Do GetLayers veio a composição do template Codescan e os estilos Kumo e Hale & Hone, reescritos para este site. Do ProfitizeBuild veio o Halftone Wordmark Footer. A fonte desses componentes não está neste repositório; aqui só chega a página compilada. |
+| Modelo 3D do Codescan | Não usado | O arquivo do modelo de TV não pôde ser baixado para o ambiente de trabalho. As TVs foram desenhadas em código, o que também deixou a página mais leve. |
+
+Testes: `node tests/site.cjs` passou inteiro em 1280x900, iPhone 13, 320 px, com "reduzir movimento", sem WebGL, na parede de TVs forçada (1366 px e iPhone 13), na fita inexistente e na página 404. O teste roda em placa de vídeo simulada, então a fluidez em aparelho de verdade precisa ser vista pelo dono.
+
+Pendências: o Raio-X fica para depois da publicação; a página 404 ainda não tem o vidro nem a letra à mão.

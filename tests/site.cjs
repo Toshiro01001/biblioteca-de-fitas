@@ -2,8 +2,9 @@
    Como rodar, na raiz do projeto:  node tests/site.cjs
    Sobe um servidor local (python3 -m http.server 8330, na pasta acima, para o site responder em
    /biblioteca-de-fitas/ como no GitHub Pages) e abre o site em 1280x900, iPhone 13 e 320px.
-   Confere: console limpo, rolagem horizontal, textos cortados, estante e ficha, conto da fita 000,
-   fita inexistente, gravador (teclas), versão sem WebGL e com "reduzir movimento", e a página 404.
+   Confere: console limpo, rolagem horizontal, textos cortados, a parede de TVs do topo (com "?cena=1"),
+   estante e ficha, conto da fita 000, fita inexistente, gravador (teclas), rodapé em retícula, o vidro por cima,
+   versão sem WebGL e com "reduzir movimento" (foto no lugar da cena), e a página 404.
    Com CAPTURAS=1 salva PNGs em tests/capturas. */
 "use strict";
 const { chromium, devices } = require("playwright");
@@ -63,6 +64,7 @@ async function abre(browser, opcoes, rotulo, hash, antes) {
 
 async function testaHome(browser, opcoes, rotulo, extra) {
   const { ctx, page, erros } = await abre(browser, opcoes, rotulo, "", extra && extra.antes);
+  await espera(1500);
   checa((await page.title()).includes("Biblioteca de Fitas"), `${rotulo}: título da página`);
   checa((await page.locator("h1").first().getAttribute("aria-label")) === "A Biblioteca de Fitas", `${rotulo}: h1 sem nome acessível`);
   await basicas(page, rotulo + " topo");
@@ -97,9 +99,44 @@ async function testaHome(browser, opcoes, rotulo, extra) {
   await page.locator(".voltar").click();
   await espera(500);
   checa(!page.url().includes("#/fita"), `${rotulo}: voltar não saiu da leitura`);
+  /* rodapé: o nome em pontos, a assinatura e nenhum crédito de som de arquivo */
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await espera(600);
+  checa(await page.locator("footer.rodape > canvas").count() === 1, `${rotulo}: rodapé sem o nome em retícula`);
+  const pintado = await page.evaluate(() => { const c = document.querySelector("footer.rodape > canvas"); const d = c.getContext("2d").getImageData(0, c.height - 40, c.width, 30).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 120) n++; return n; });
+  checa(pintado > 200, `${rotulo}: o nome em pontos do rodapé não foi desenhado (${pintado})`);
+  checa(await page.locator("footer .assinatura .rtj-vivo").count() === 1, `${rotulo}: rodapé sem a assinatura M1L! | RTJ`);
+  checa(!(await page.textContent("footer")).includes("Freesound"), `${rotulo}: ainda há crédito de som de arquivo`);
+  await basicas(page, rotulo + " rodapé");
+  /* o vidro cobre a página e não recebe clique */
+  checa(await page.evaluate(() => { const t = document.querySelector(".tubo"); return !!t && getComputedStyle(t).pointerEvents === "none"; }), `${rotulo}: o vidro não está por cima ou recebe clique`);
+  if (extra && extra.foto) checa(await page.locator("header.topo.is-foto").count() === 1 && await page.locator("canvas.parede-tela").count() === 0, `${rotulo}: o topo deveria estar na foto parada`);
   /* a página não pode pedir nada fora do próprio endereço */
   checa(erros.length === 0, `${rotulo}: console/rede com problema: ${erros.slice(0, 4).join(" | ")}`);
   if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await page.evaluate(() => scrollTo(0, 0)); await espera(300); await page.screenshot({ path: path.join(CAP_DIR, `capa-${rotulo.replace(/\W+/g, "-")}.png`) }); }
+  await ctx.close();
+}
+
+/* a parede de TVs: liga, a tela da fita 000 responde ao ponteiro e abre a fita */
+async function testaParede(browser, opcoes, rotulo) {
+  const { ctx, page, erros } = await abre(browser, opcoes, rotulo, "?cena=1");
+  await page.waitForSelector("header.topo.is-viva", { timeout: 20000 }).catch(() => {});
+  checa(await page.locator("header.topo.is-viva canvas.parede-tela").count() === 1, `${rotulo}: a parede de TVs não ligou`);
+  await espera(1200);
+  const v = page.viewportSize();
+  let achou = null;
+  for (let y = 60; y < v.height - 40 && !achou; y += 26) for (let x = 20; x < v.width - 10; x += 26) {
+    await page.mouse.move(x, y); await espera(45);
+    if (await page.locator(".topo-etiqueta.is-on").count()) { achou = [x, y]; break; }
+  }
+  checa(!!achou, `${rotulo}: nenhuma tela mostrou a etiqueta da fita`);
+  if (achou) {
+    checa((await page.locator(".topo-etiqueta").textContent()).includes("Leia antes de ouvir"), `${rotulo}: a etiqueta não traz a fita 000`);
+    if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await espera(500); await page.screenshot({ path: path.join(CAP_DIR, `parede-${rotulo.replace(/\W+/g, "-")}.png`) }); }
+    await page.mouse.down(); await page.mouse.up(); await espera(900);
+    checa(page.url().endsWith("#/fita/000"), `${rotulo}: clicar na tela não abriu a fita (${page.url()})`);
+  }
+  checa(erros.length === 0, `${rotulo}: console/rede com problema: ${erros.slice(0, 4).join(" | ")}`);
   await ctx.close();
 }
 
@@ -134,12 +171,15 @@ async function testa404(browser) {
     await testaHome(browser, devices["iPhone 13"], "iPhone 13");
     await testaHome(browser, { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }, "320px");
     /* reduzir movimento */
-    await testaHome(browser, { viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }, "reduzir movimento");
+    await testaHome(browser, { viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }, "reduzir movimento", { foto: true });
+    /* a parede de TVs em 3D, forçada (a placa de vídeo do teste é simulada e o fiscal de fluidez a desligaria) */
+    await testaParede(browser, { viewport: { width: 1366, height: 800 } }, "parede 1366");
+    await testaParede(browser, devices["iPhone 13"], "parede iPhone 13");
     /* sem WebGL: a cena cai para a versão parada e a página continua inteira */
     const semGl = await abre(browser, { viewport: { width: 390, height: 800 } }, "sem WebGL", "", async (p) => {
       await p.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(t) ? null : o.call(this, t, ...a); }; });
     });
-    checa(await semGl.page.locator("header.topo.sem-gl").count() === 1, "sem WebGL: o topo não trocou para a versão parada");
+    checa(await semGl.page.locator("header.topo.is-foto").count() === 1, "sem WebGL: o topo não trocou para a versão parada");
     await basicas(semGl.page, "sem WebGL");
     checa(semGl.erros.length === 0, "sem WebGL: console com problema: " + semGl.erros.slice(0, 3).join(" | "));
     await semGl.ctx.close();
