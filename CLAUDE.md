@@ -1,6 +1,6 @@
 # A Biblioteca de Fitas
 
-Site de contos de terror e podcast do Rodrigo Jr, em React compilado (projeto dele de verdade, não é vitrine fictícia). Chega aqui já compilado: `index.html` carrega o programa, o estilo e as fontes de `assets/` (arquivos compilados, não edite à mão). A fonte fica no repositório privado `mil-e-uma-linhas-conteudo`, em `vitrines-fonte/biblioteca-fitas/`, e `node publicar.mjs` compila e copia para cá. Os contos ficam em `fitas/` (um `.md` por fita mais `indice.json`), a página de erro em `404.html` e `404.css`, as licenças em `licencas/`, os testes em `tests/site.cjs` e a vistoria em `docs/`. Veja o `README.md`.
+Site do podcast de histórias de terror do Rodrigo Jr, em React compilado (projeto dele de verdade, não é vitrine fictícia). Refeito do zero em 17/12/2026 como uma estação: o topo é um estúdio em WebGL, as fitas tocam numa barra fixa e a cabine (`#/cabine`) grava e publica. Chega aqui já compilado: `index.html` carrega o programa, o estilo e as fontes de `assets/` (arquivos compilados, não edite à mão). A fonte fica no repositório privado `mil-e-uma-linhas-conteudo`, em `vitrines-fonte/biblioteca-fitas/`, e `node publicar.mjs` compila e copia para cá. As fitas com voz moram no Supabase (banco e áudios; regras em `servidor/banco.sql`, na fonte). A fita 000 fica em `fitas/`. A página de erro está em `404.html` e `404.css`, as licenças em `licencas/`, os testes em `tests/site.cjs` e a vistoria em `docs/`. Veja o `README.md`.
 
 ## Regras de trabalho
 
@@ -11,7 +11,8 @@ Site de contos de terror e podcast do Rodrigo Jr, em React compilado (projeto de
 - Ao terminar uma alteração, entregue a mensagem de commit em dois blocos rotulados: "Título" (até 50 caracteres) e "Descrição" (estendida, com exatamente o que foi feito).
 - Entregue arquivos soltos, nunca em `.zip`.
 - O repositório é público: não coloque senhas, chaves secretas nem dados pessoais em arquivos versionados.
-- Sem CDN, sem fonte externa, sem analytics, sem script ou estilo inline: a Content-Security-Policy do `index.html` é restritiva e deve continuar assim.
+- Sem CDN, sem fonte externa, sem analytics, sem script ou estilo inline: a Content-Security-Policy do `index.html` é restritiva e deve continuar assim. O único endereço de fora liberado é o do servidor da estação.
+- A chave do Supabase que aparece no programa é a pública. A chave secreta nunca entra em arquivo.
 - A cena do topo usa WebGL2. Todo efeito precisa ter versão parada: a página funciona inteira sem WebGL, no celular e com "reduzir movimento".
-- Os contos são do Rodrigo Jr. Não invente conto nem publique texto dele sem pedido.
+- As histórias são do Rodrigo Jr. Não invente história nem publique texto ou áudio dele sem pedido. O teste usa servidor simulado: não grave fita de teste no servidor de verdade.
 - O rodapé leva a assinatura M1L! | RTJ com o RTJ vivo (`img/marca/`). Não redesenhe as duas marcas.

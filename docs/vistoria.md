@@ -66,3 +66,29 @@ Escopo: a parede de TVs do topo, o vidro por cima da página, a letra à mão, o
 Testes: `node tests/site.cjs` passou inteiro em 1280x900, iPhone 13, 320 px, com "reduzir movimento", sem WebGL, na parede de TVs forçada (1366 px e iPhone 13), na fita inexistente e na página 404. O teste roda em placa de vídeo simulada, então a fluidez em aparelho de verdade precisa ser vista pelo dono.
 
 Pendências: o Raio-X fica para depois da publicação; a página 404 ainda não tem o vidro nem a letra à mão.
+
+## Estação refeita do zero (17/12/2026)
+
+Escopo: o site inteiro foi refeito como estação de podcast, com servidor (Supabase), área com login (cabine), gravação pelo microfone e envio de áudio. É a primeira vez que este site conversa com um endereço de fora e guarda dado de conta.
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Política de segurança (CSP) | Atenção | Continua sem script nem estilo dentro do HTML. Mudou em dois pontos: `connect-src` e `media-src` agora aceitam o endereço do servidor da estação, e `media-src` aceita `blob:` para ouvir a gravação antes de enviar. Nenhum outro endereço foi liberado. |
+| Chave no código | Bom | A chave que aparece no programa é a chave pública do Supabase, feita para ficar no navegador. A chave secreta do servidor não está neste repositório nem em nenhum arquivo. |
+| Quem lê | Bom | Visitante sem conta lê só as fitas marcadas como "no ar". Rascunho não aparece para ninguém além do dono. |
+| Quem grava | Bom | Criar, alterar, apagar fita e enviar áudio só funcionam para a conta que está na lista de donos. Essa lista fica num esquema do banco que a internet não enxerga. Testado: visitante sem conta não lê a lista, não chama a função de checagem e não tem permissão de escrita. |
+| Erro corrigido no mesmo dia | Corrigido | A primeira regra de leitura chamava a função de checagem também para o visitante sem conta, que não tem permissão para ela. A lista daria erro para o público. A regra foi separada em duas (visitante e conta) antes de qualquer publicação. |
+| Aviso do Supabase | Aceito | O verificador do Supabase aponta que a função `sou_dono()` roda com permissão elevada e pode ser chamada por conta logada. É de propósito: ela só responde "sim" ou "não" sobre a própria conta que pergunta. |
+| Cadastro aberto | Atenção | Qualquer pessoa consegue criar uma conta pela tela da cabine. A conta nova não grava nada, mas o ideal é o dono desligar o cadastro no painel do Supabase depois de criar a conta dele. |
+| Senha | Bom | A senha é digitada pelo dono e vai direto para o Supabase, por HTTPS. A página não guarda a senha. Mínimo de 10 caracteres na criação. |
+| Sessão no aparelho | Atenção | A sessão da cabine fica em `biblioteca-fitas:sessao`, no armazenamento do navegador, até tocar em "Sair". Em computador compartilhado, sair ao terminar. |
+| Áudio enviado | Bom | Só formatos de áudio, até 50 MB por arquivo, com nome de arquivo gerado pela página. O limite também é cobrado pelo servidor. |
+| Texto tratado como texto | Bom | Título, resumo e texto da história entram na tela como texto, nunca como HTML. Uma fita não consegue rodar código na página. |
+| Microfone | Bom | Só é pedido quando o dono toca em "Gravar pelo microfone". A gravação fica na memória da aba até ser enviada. |
+| Código de terceiros | Atenção | Entraram `@react-spring/web` e `spring-text-engine` 0.1.5 (os dois MIT) para a animação dos títulos. Saíram `lenis`, `uisfx` e duas fontes. O three.js continua. |
+| Componentes de terceiros | Bom | Do ProfitizeBuild: "Tipos" (faixa de caracteres) e "Halftone Wordmark Footer". Do GetLayers: a animação de texto "Blur In". A fonte desses componentes não está neste repositório; aqui só chega a página compilada. |
+| Plano grátis do servidor | Atenção | 1 GB para os áudios, 50 MB por arquivo, 5 GB de tráfego por mês, e o projeto é pausado depois de uma semana sem uso. Pausado, a lista some e fica só a fita 000. |
+
+Testes: `node tests/site.cjs` passou nas 99 checagens, em 1280x900, iPhone 13 e 320 px, com o servidor simulado. O teste com o servidor de verdade (criar a conta, gravar e publicar uma fita real) ainda precisa ser feito pelo dono, porque o ambiente de construção não alcança o endereço do Supabase.
+
+Pendências: Raio-X depois da publicação; fontes do Inverse; liberar a conta do dono; desligar o cadastro aberto; decidir o que fazer com a pausa do plano grátis.

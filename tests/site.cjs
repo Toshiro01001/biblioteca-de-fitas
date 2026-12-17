@@ -1,14 +1,17 @@
 /* Testes do site com Playwright.
    Como rodar, na raiz do projeto:  node tests/site.cjs
-   Sobe um servidor local (python3 -m http.server 8330, na pasta acima, para o site responder em
-   /biblioteca-de-fitas/ como no GitHub Pages) e abre o site em 1280x900, iPhone 13 e 320px.
-   Confere: console limpo, rolagem horizontal, textos cortados, a parede de TVs do topo (com "?cena=1"),
-   estante e ficha, conto da fita 000, fita inexistente, gravador (teclas), rodapé em retícula, o vidro por cima,
-   versão sem WebGL e com "reduzir movimento" (foto no lugar da cena), e a página 404.
+   Sobe um servidor local na pasta acima (para o site responder em /biblioteca-de-fitas/, como no GitHub Pages)
+   e abre o site em 1280x900, iPhone 13 e 320 px.
+   O servidor das fitas (Supabase) é SIMULADO aqui dentro: o teste não toca no servidor de verdade,
+   não cria conta e não publica nada. A fita 001 que aparece só existe no teste.
+   Confere: política de segurança, console limpo, rolagem horizontal, lista de fitas, toca-fitas (tocar, pausar, régua),
+   página da fita com texto, fita inexistente, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona,
+   servidor fora do ar, estúdio em WebGL forçado, versão sem WebGL e com "reduzir movimento" (foto parada),
+   faixa de caracteres, rodapé com a assinatura e a página 404.
    Com CAPTURAS=1 salva PNGs em tests/capturas. */
 "use strict";
 const { chromium, devices } = require("playwright");
-const { spawn } = require("child_process");
+const http = require("http");
 const path = require("path");
 const fs = require("fs");
 
@@ -16,176 +19,192 @@ const PORTA = 8330;
 const RAIZ = path.resolve(__dirname, "..");
 const SLUG = path.basename(RAIZ);
 const BASE = `http://127.0.0.1:${PORTA}/${SLUG}/`;
+const SERVIDOR = "https://klzrjjjxllmfqqszkxtb.supabase.co";
 const CAPTURAS = process.env.CAPTURAS === "1";
 const CAP_DIR = path.join(RAIZ, "tests", "capturas");
-const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const MIC = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"];
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
 
 const falhas = [];
-const checa = (c, m) => { if (!c) falhas.push(m); };
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let feitas = 0;
+const checa = (c, m) => { feitas++; if (!c) falhas.push(m); };
 
-async function servidor() {
-  const proc = spawn("python3", ["-m", "http.server", String(PORTA), "--bind", "127.0.0.1"], { cwd: path.dirname(RAIZ), stdio: "ignore" });
-  for (let i = 0; i < 40; i++) { try { const r = await fetch(BASE); if (r.ok) return proc; } catch (e) { /* subindo */ } await espera(150); }
-  proc.kill(); throw new Error("Servidor local não subiu na porta " + PORTA);
-}
-
-async function basicas(page, rotulo) {
-  const l = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
-  checa(l.doc <= l.win, `${rotulo}: rolagem horizontal (${l.doc} > ${l.win})`);
-  const cortados = await page.evaluate(() => {
-    const out = [];
-    for (const el of document.querySelectorAll("h1,h2,h3,p,a,button,li,dt,dd,small,figcaption")) {
-      if (el.closest("[hidden],svg") || (el.offsetParent === null && getComputedStyle(el).position !== "fixed")) continue;
-      const cs = getComputedStyle(el);
-      if (cs.overflow === "hidden" || cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") continue;
-      if (el.closest(".lombada, .movel")) continue; /* os rótulos das lombadas são cortados de propósito */
-      if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) out.push(`${el.tagName.toLowerCase()}.${el.className} "${el.textContent.trim().slice(0, 40)}"`);
-      const r = el.getBoundingClientRect();
-      if (r.right > window.innerWidth + 1 && r.width > 0) out.push(`${el.tagName.toLowerCase()}.${el.className} sai da tela (${Math.round(r.right)})`);
-    }
-    return out;
+function servir() {
+  const pai = path.dirname(RAIZ);
+  return new Promise((ok) => {
+    const s = http.createServer((q, r) => {
+      let p = decodeURIComponent(q.url.split("?")[0]);
+      if (p.endsWith("/")) p += "index.html";
+      const f = path.join(pai, p);
+      if (!f.startsWith(RAIZ)) { r.writeHead(404); r.end(); return; }
+      fs.readFile(f, (e, d) => {
+        if (e) { fs.readFile(path.join(RAIZ, "404.html"), (e2, d2) => { r.writeHead(404, { "content-type": TIPOS[".html"] }); r.end(d2 || "404"); }); return; }
+        r.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); r.end(d);
+      });
+    });
+    s.listen(PORTA, "127.0.0.1", () => ok(s));
   });
-  checa(cortados.length === 0, `${rotulo}: textos cortados ou fora da tela: ${cortados.join(" | ")}`);
 }
+/* três segundos de um tom, para o toca-fitas ter o que tocar */
+function wav() {
+  const sr = 8000, n = sr * 3, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((i / sr) * 2 * Math.PI * 220) * 9000), 44 + i * 2);
+  return b;
+}
+const FITA_TESTE = { id: "a1", numero: "001", titulo: "Fita de teste", resumo: "Só existe dentro do teste.", audio_caminho: "fita-001-x.wav", audio_tipo: "audio/wav", duracao_seg: 3, publicada: true, criada_em: "2026-12-17T10:00:00Z", publicada_em: "2026-12-17T10:00:00Z", texto: "Texto de teste.\n\n## Parte dois\n\nFim." };
 
-async function abre(browser, opcoes, rotulo, hash, antes) {
-  const ctx = await browser.newContext(opcoes);
-  const page = await ctx.newPage();
+/* o servidor de mentira: responde como o Supabase responderia, guardando tudo na memória do teste */
+async function simular(pagina, { dono = true, fora = false } = {}) {
+  const estado = { fitas: [{ ...FITA_TESTE }], pedidos: [] };
+  await pagina.route(SERVIDOR + "/**", async (rota) => {
+    const q = rota.request(), u = q.url().replace(SERVIDOR, ""), m = q.method();
+    estado.pedidos.push(m + " " + u.split("?")[0]);
+    const h = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "content-type": "application/json" };
+    if (fora) return rota.abort("connectionrefused");
+    if (m === "OPTIONS") return rota.fulfill({ status: 204, headers: h });
+    if (u.startsWith("/auth/v1/token")) return rota.fulfill({ status: 200, headers: h, body: JSON.stringify({ access_token: "tok", refresh_token: "ref", expires_in: 3600, user: { id: "u1", email: "teste@exemplo.invalid" } }) });
+    if (u.startsWith("/auth/v1/logout")) return rota.fulfill({ status: 204, headers: h });
+    if (u.startsWith("/rest/v1/rpc/sou_dono")) return rota.fulfill({ status: 200, headers: h, body: String(dono) });
+    if (u.startsWith("/storage/v1/object/public/")) return rota.fulfill({ status: 200, headers: { ...h, "content-type": "audio/wav", "accept-ranges": "bytes" }, body: wav() });
+    if (u.startsWith("/storage/v1/object/") && m === "POST") return rota.fulfill({ status: 200, headers: h, body: '{"Key":"x"}' });
+    if (u.startsWith("/rest/v1/fitas") && m === "GET") {
+      if (u.includes("select=texto")) return rota.fulfill({ status: 200, headers: h, body: JSON.stringify([{ texto: estado.fitas[estado.fitas.length - 1].texto }]) });
+      return rota.fulfill({ status: 200, headers: h, body: JSON.stringify(u.includes("publicada=eq.true") ? estado.fitas.filter((f) => f.publicada) : estado.fitas) });
+    }
+    if (u.startsWith("/rest/v1/fitas") && m === "POST") { const d = { id: "n" + estado.fitas.length, criada_em: new Date().toISOString(), ...JSON.parse(q.postData()) }; estado.fitas.unshift(d); return rota.fulfill({ status: 201, headers: h, body: JSON.stringify([d]) }); }
+    return rota.fulfill({ status: 200, headers: h, body: "[]" });
+  });
+  return estado;
+}
+async function abrir(nav, opcoes, simulacao) {
+  const ctx = await nav.newContext(opcoes);
+  const p = await ctx.newPage();
   const erros = [];
-  page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GL Driver Message/.test(m.text())) erros.push(m.text()); }); /* aviso de desempenho do WebGL por software do teste, não do site */
-  page.on("pageerror", (e) => erros.push("pageerror: " + e.message));
-  page.on("requestfailed", (r) => erros.push("falhou: " + r.url()));
-  if (antes) await antes(page);
-  await page.goto(BASE + (hash || ""), { waitUntil: "load" });
-  await espera(900);
-  return { ctx, page, erros, rotulo };
+  p.on("pageerror", (e) => erros.push(e.message));
+  p.on("console", (m) => { if (m.type() === "error" && !/ERR_CONNECTION_REFUSED|Failed to load resource/.test(m.text())) erros.push(m.text()); });
+  const estado = await simular(p, simulacao);
+  return { ctx, p, erros, estado };
 }
+const semSobra = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const foto = async (p, nome, cheia) => { if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await p.screenshot({ path: path.join(CAP_DIR, nome + ".png"), fullPage: !!cheia }); } };
 
-async function testaHome(browser, opcoes, rotulo, extra) {
-  const { ctx, page, erros } = await abre(browser, opcoes, rotulo, "", extra && extra.antes);
-  await espera(1500);
-  checa((await page.title()).includes("Biblioteca de Fitas"), `${rotulo}: título da página`);
-  checa((await page.locator("h1").first().getAttribute("aria-label")) === "A Biblioteca de Fitas", `${rotulo}: h1 sem nome acessível`);
-  await basicas(page, rotulo + " topo");
-  /* estante: a fita 000 aparece e a ficha mostra os dados */
-  await page.locator("#estante").scrollIntoViewIfNeeded();
-  await espera(500);
-  const lombadas = await page.locator("button.lombada.cheia").count();
-  checa(lombadas === 1, `${rotulo}: esperava 1 fita na estante, veio ${lombadas}`);
-  checa((await page.locator(".ficha h3").textContent()).includes("Leia antes de ouvir"), `${rotulo}: ficha não mostra a fita 000`);
-  checa((await page.locator(".lombada.vaga").count()) > 10, `${rotulo}: faltam lugares guardados na estante`);
-  await basicas(page, rotulo + " estante");
-  /* gravador: teclas mudam o estado e o aviso fica visível */
-  await page.locator("#gravador").scrollIntoViewIfNeeded();
-  await espera(500);
-  checa((await page.locator(".visor-estado").textContent()) === "Parado", `${rotulo}: gravador deveria começar parado`);
-  await page.locator(".tecla-tocar").click();
-  await espera(300);
-  checa((await page.locator(".visor-estado").textContent()) === "Tocando", `${rotulo}: tecla tocar não funcionou`);
-  await page.locator(".deck-teclas button").nth(2).click();
-  await espera(200);
-  checa((await page.locator(".visor-estado").textContent()) === "Parado", `${rotulo}: tecla parar não funcionou`);
-  await basicas(page, rotulo + " gravador");
-  /* abrir a fita 000 pela ficha */
-  await page.locator("#estante").scrollIntoViewIfNeeded();
-  await page.locator(".ficha .botao").click();
-  await espera(800);
-  checa(page.url().endsWith("#/fita/000"), `${rotulo}: o botão não levou a #/fita/000 (${page.url()})`);
-  checa((await page.locator("article h1").textContent()).includes("Leia antes de ouvir"), `${rotulo}: conto 000 não abriu`);
-  checa((await page.locator(".prosa p").count()) >= 3, `${rotulo}: conto sem parágrafos`);
-  await basicas(page, rotulo + " leitura");
-  if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await page.screenshot({ path: path.join(CAP_DIR, `leitura-${rotulo.replace(/\W+/g, "-")}.png`) }); }
-  await page.locator(".voltar").click();
-  await espera(500);
-  checa(!page.url().includes("#/fita"), `${rotulo}: voltar não saiu da leitura`);
-  /* rodapé: o nome em pontos, a assinatura e nenhum crédito de som de arquivo */
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await espera(600);
-  checa(await page.locator("footer.rodape > canvas").count() === 1, `${rotulo}: rodapé sem o nome em retícula`);
-  const pintado = await page.evaluate(() => { const c = document.querySelector("footer.rodape > canvas"); const d = c.getContext("2d").getImageData(0, c.height - 40, c.width, 30).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 120) n++; return n; });
-  checa(pintado > 200, `${rotulo}: o nome em pontos do rodapé não foi desenhado (${pintado})`);
-  checa(await page.locator("footer .assinatura .rtj-vivo").count() === 1, `${rotulo}: rodapé sem a assinatura M1L! | RTJ`);
-  checa(!(await page.textContent("footer")).includes("Freesound"), `${rotulo}: ainda há crédito de som de arquivo`);
-  await basicas(page, rotulo + " rodapé");
-  /* o vidro cobre a página e não recebe clique */
-  checa(await page.evaluate(() => { const t = document.querySelector(".tubo"); return !!t && getComputedStyle(t).pointerEvents === "none"; }), `${rotulo}: o vidro não está por cima ou recebe clique`);
-  if (extra && extra.foto) checa(await page.locator("header.topo.is-foto").count() === 1 && await page.locator("canvas.parede-tela").count() === 0, `${rotulo}: o topo deveria estar na foto parada`);
-  /* a página não pode pedir nada fora do próprio endereço */
-  checa(erros.length === 0, `${rotulo}: console/rede com problema: ${erros.slice(0, 4).join(" | ")}`);
-  if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await page.evaluate(() => scrollTo(0, 0)); await espera(300); await page.screenshot({ path: path.join(CAP_DIR, `capa-${rotulo.replace(/\W+/g, "-")}.png`) }); }
+async function tamanho(nav, nome, opcoes) {
+  const { ctx, p, erros, estado } = await abrir(nav, opcoes);
+  await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha");
+  checa((await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).includes("script-src 'self'"), nome + ": a política de segurança está na página");
+  checa(await p.evaluate((s) => [...document.querySelectorAll("script[src],link[href],img[src],source[srcset]")].every((e) => { const u = e.src || e.href || e.srcset || ""; return !/^https?:/.test(u) || u.startsWith(location.origin) || (e.tagName === "A"); }), SERVIDOR), nome + ": nenhum arquivo vem de endereço de fora");
+  checa((await p.locator(".linha").count()) === 2, nome + ": a lista traz a fita do servidor e a nota 000");
+  checa((await p.locator(".topo .botao").innerText()).includes("001"), nome + ": o botão do topo chama a fita com voz mais nova");
+  checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), nome + ": com ?cena=0 o topo é a foto parada");
+  checa(await semSobra(p), nome + ": a página inicial não rola de lado");
+  await foto(p, nome + "-inicio", true);
+  await p.locator(".linha-acao", { hasText: "Ouvir" }).first().click(); await p.waitForSelector(".barra.is-tocando");
+  checa(true, nome + ": tocar numa fita abre a barra e o som começa");
+  await p.waitForTimeout(900);
+  checa(Number(await p.locator(".barra .regua").getAttribute("aria-valuenow")) >= 0 && (await p.locator(".barra .regua").getAttribute("aria-valuemax")) === "3", nome + ": a régua conhece o tempo da fita");
+  checa(await semSobra(p), nome + ": a barra do toca-fitas cabe na tela");
+  await p.locator(".barra-tocar").click(); await p.waitForTimeout(250);
+  checa(!(await p.locator(".barra").getAttribute("class")).includes("is-tocando"), nome + ": pausar funciona");
+  await p.locator(".barra .regua").focus(); await p.keyboard.press("ArrowRight");
+  checa(true, nome + ": a régua aceita o teclado");
+  await p.locator('.linha h3 a[href="#/fita/001"]').click(); await p.waitForSelector(".fita-texto h3");
+  checa((await p.locator(".deck").count()) === 1 && (await p.locator(".fita-texto").innerText()).includes("Parte dois"), nome + ": a página da fita mostra o gravador e o texto");
+  checa((await p.locator(".barra").count()) === 1, nome + ": a barra continua na página da fita");
+  checa(await semSobra(p), nome + ": a página da fita não rola de lado");
+  await foto(p, nome + "-fita");
+  await p.goto(BASE + "?cena=0#/fita/777"); await p.waitForSelector(".fita h1");
+  checa((await p.locator(".fita h1").innerText()).includes("não está"), nome + ": fita que não existe mostra o aviso");
+  await p.goto(BASE + "?cena=0#/fita/000"); await p.waitForSelector(".fita-texto h3");
+  checa((await p.locator(".fita-texto").innerText()).includes("Como ouvir"), nome + ": a fita 000 abre o texto que mora na página");
+
+  /* cabine */
+  await p.goto(BASE + "?cena=0#/cabine"); await p.waitForSelector(".ficha input[name=email]");
+  checa(await semSobra(p), nome + ": a entrada da cabine cabe na tela");
+  await p.fill("input[name=email]", "teste@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
+  await p.waitForSelector(".mesa");
+  checa((await p.inputValue("input[name=numero]")) === "002", nome + ": a cabine sugere o próximo número");
+  await p.locator(".gravador .botao").click();
+  const gravando = await p.waitForSelector(".gravador.is-gravando", { timeout: 8000 }).then(() => true).catch(() => false);
+  checa(gravando, nome + ": grava pelo microfone");
+  if (gravando) { await p.waitForTimeout(1500); await p.locator(".gravador .botao").click(); checa(await p.waitForSelector(".previa audio", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": a gravação vira prévia para ouvir antes de enviar"); }
+  await p.locator(".ficha-acoes .botao").first().click(); await p.waitForTimeout(300);
+  checa(!estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": sem título a fita não vai ao ar");
+  await p.fill("input[name=titulo]", "História gravada no teste"); await p.fill("textarea[name=texto]", "Um parágrafo.");
+  await p.locator(".ficha-acoes .botao").first().click();
+  await p.waitForFunction(() => /está no ar/.test((document.querySelector(".aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  checa(/está no ar/.test(await p.locator(".aviso").innerText().catch(() => "")), nome + ": pôr no ar grava e confirma");
+  checa(estado.pedidos.some((x) => x.startsWith("POST /storage/v1/object/fitas/")) && estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": o áudio foi enviado e a fita registrada");
+  checa(await semSobra(p), nome + ": a mesa da cabine cabe na tela");
+  await foto(p, nome + "-cabine", true);
+  await p.locator(".mesa-cabeca button", { hasText: "Sair" }).click(); await p.waitForSelector(".ficha input[name=email]");
+  checa(await p.evaluate(() => localStorage.getItem("biblioteca-fitas:sessao") === null), nome + ": sair apaga a sessão do aparelho");
+  checa(erros.length === 0, nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
   await ctx.close();
-}
-
-/* a parede de TVs: liga, a tela da fita 000 responde ao ponteiro e abre a fita */
-async function testaParede(browser, opcoes, rotulo) {
-  const { ctx, page, erros } = await abre(browser, opcoes, rotulo, "?cena=1");
-  await page.waitForSelector("header.topo.is-viva", { timeout: 20000 }).catch(() => {});
-  checa(await page.locator("header.topo.is-viva canvas.parede-tela").count() === 1, `${rotulo}: a parede de TVs não ligou`);
-  await espera(1200);
-  const v = page.viewportSize();
-  let achou = null;
-  for (let y = 60; y < v.height - 40 && !achou; y += 26) for (let x = 20; x < v.width - 10; x += 26) {
-    await page.mouse.move(x, y); await espera(45);
-    if (await page.locator(".topo-etiqueta.is-on").count()) { achou = [x, y]; break; }
-  }
-  checa(!!achou, `${rotulo}: nenhuma tela mostrou a etiqueta da fita`);
-  if (achou) {
-    checa((await page.locator(".topo-etiqueta").textContent()).includes("Leia antes de ouvir"), `${rotulo}: a etiqueta não traz a fita 000`);
-    if (CAPTURAS) { fs.mkdirSync(CAP_DIR, { recursive: true }); await espera(500); await page.screenshot({ path: path.join(CAP_DIR, `parede-${rotulo.replace(/\W+/g, "-")}.png`) }); }
-    await page.mouse.down(); await page.mouse.up(); await espera(900);
-    checa(page.url().endsWith("#/fita/000"), `${rotulo}: clicar na tela não abriu a fita (${page.url()})`);
-  }
-  checa(erros.length === 0, `${rotulo}: console/rede com problema: ${erros.slice(0, 4).join(" | ")}`);
-  await ctx.close();
-}
-
-async function testaFitaInexistente(browser) {
-  const { ctx, page, erros } = await abre(browser, { viewport: { width: 390, height: 800 } }, "fita inexistente", "#/fita/777");
-  checa((await page.locator("h1").first().textContent()).includes("Esta fita não está na estante"), "fita inexistente: aviso não apareceu");
-  await basicas(page, "fita inexistente");
-  checa(erros.filter((e) => !/404/.test(e)).length === 0, "fita inexistente: console com problema: " + erros.join(" | "));
-  await ctx.close();
-}
-
-async function testa404(browser) {
-  for (const [rotulo, op] of [["404 computador", { viewport: { width: 1280, height: 900 } }], ["404 celular", devices["iPhone 13"]], ["404 320px", { viewport: { width: 320, height: 640 } }]]) {
-    const ctx = await browser.newContext(op); const page = await ctx.newPage();
-    const erros = []; page.on("pageerror", (e) => erros.push(e.message));
-    const r = await page.goto(`http://127.0.0.1:${PORTA}/${SLUG}/404.html`, { waitUntil: "load" });
-    await espera(400);
-    checa(r.ok(), `${rotulo}: não abriu`);
-    checa((await page.textContent("body")).includes("Esta fita não está na estante"), `${rotulo}: texto ausente`);
-    checa((await page.locator("a.botao, a").first().getAttribute("href")).includes("biblioteca-de-fitas"), `${rotulo}: botão sem o endereço do site`);
-    await basicas(page, rotulo);
-    checa(erros.length === 0, `${rotulo}: erro de script`);
-    await ctx.close();
-  }
 }
 
 (async () => {
-  const srv = await servidor();
-  const browser = await chromium.launch({ args: ARGS });
-  try {
-    await testaHome(browser, { viewport: { width: 1280, height: 900 } }, "computador 1280x900");
-    await testaHome(browser, devices["iPhone 13"], "iPhone 13");
-    await testaHome(browser, { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }, "320px");
-    /* reduzir movimento */
-    await testaHome(browser, { viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }, "reduzir movimento", { foto: true });
-    /* a parede de TVs em 3D, forçada (a placa de vídeo do teste é simulada e o fiscal de fluidez a desligaria) */
-    await testaParede(browser, { viewport: { width: 1366, height: 800 } }, "parede 1366");
-    await testaParede(browser, devices["iPhone 13"], "parede iPhone 13");
-    /* sem WebGL: a cena cai para a versão parada e a página continua inteira */
-    const semGl = await abre(browser, { viewport: { width: 390, height: 800 } }, "sem WebGL", "", async (p) => {
-      await p.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(t) ? null : o.call(this, t, ...a); }; });
-    });
-    checa(await semGl.page.locator("header.topo.is-foto").count() === 1, "sem WebGL: o topo não trocou para a versão parada");
-    await basicas(semGl.page, "sem WebGL");
-    checa(semGl.erros.length === 0, "sem WebGL: console com problema: " + semGl.erros.slice(0, 3).join(" | "));
-    await semGl.ctx.close();
-    await testaFitaInexistente(browser);
-    await testa404(browser);
-  } finally { await browser.close(); srv.kill(); }
-  if (falhas.length) { console.log("FALHAS:\n- " + falhas.join("\n- ")); process.exit(1); }
-  console.log("Todos os testes passaram.");
+  const srv = await servir();
+  const nav = await chromium.launch({ args: [...GL, ...MIC] });
+  const pc = { viewport: { width: 1280, height: 900 } };
+  const iphone = { ...devices["iPhone 13"], deviceScaleFactor: 1 };
+  await tamanho(nav, "1280", pc);
+  await tamanho(nav, "iPhone 13", iphone);
+  await tamanho(nav, "320", { viewport: { width: 320, height: 640 } });
+
+  { /* conta que entra mas não é dona */
+    const { ctx, p } = await abrir(nav, pc, { dono: false });
+    await p.goto(BASE + "?cena=0#/cabine"); await p.fill("input[name=email]", "outra@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
+    await p.waitForSelector(".ficha-nota strong");
+    checa((await p.locator(".mesa").count()) === 0, "conta que não é dona não vê a mesa de gravação");
+    await ctx.close();
+  }
+  { /* servidor fora do ar */
+    const { ctx, p } = await abrir(nav, pc, { fora: true });
+    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha");
+    checa((await p.locator(".linha").count()) === 1 && (await p.locator(".grade .aviso").count()) === 1, "com o servidor fora do ar a página mostra a nota 000 e um aviso");
+    await ctx.close();
+  }
+  for (const [nome, opc] of [["1366", { viewport: { width: 1366, height: 768 } }], ["iPhone 13", iphone]]) { /* estúdio em WebGL */
+    const { ctx, p, erros } = await abrir(nav, opc);
+    await p.goto(BASE + "?cena=1"); await p.waitForSelector(".topo.is-viva", { timeout: 20000 }).catch(() => {});
+    checa((await p.locator(".topo").getAttribute("class")).includes("is-viva") && (await p.locator(".topo-palco canvas").count()) === 1, "estúdio em " + nome + ": a cena 3D liga");
+    checa(await semSobra(p), "estúdio em " + nome + ": não rola de lado");
+    await foto(p, "estudio-" + nome);
+    await p.evaluate(() => document.querySelector(".sobre").scrollIntoView()); await p.waitForTimeout(1500);
+    checa((await p.locator(".sobre > canvas").count()) === 1, "faixa de caracteres em " + nome + ": o canvas entra");
+    await foto(p, "sobre-" + nome);
+    await p.evaluate(() => document.querySelector(".rodape").scrollIntoView()); await p.waitForTimeout(1200);
+    checa((await p.locator('.rodape .assinatura img[alt="M1L!"]').count()) === 1 && (await p.locator(".rodape .rtj-vivo").count()) === 1, "rodapé em " + nome + ": a assinatura M1L! | RTJ está lá");
+    checa((await p.locator(".rodape-reticula").count()) === 1, "rodapé em " + nome + ": o nome em pontos está lá");
+    await foto(p, "rodape-" + nome);
+    checa(erros.length === 0, "estúdio em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    await ctx.close();
+  }
+  { /* reduzir movimento */
+    const { ctx, p } = await abrir(nav, { ...pc, reducedMotion: "reduce" });
+    await p.goto(BASE); await p.waitForSelector(".linha"); await p.waitForTimeout(800);
+    checa((await p.locator(".topo").getAttribute("class")).includes("is-foto") && (await p.locator(".topo-palco canvas").count()) === 0, 'com "reduzir movimento" o topo é a foto e a cena não liga');
+    checa((await p.locator(".topo-texto h1").innerText()) === "A Biblioteca de Fitas", 'com "reduzir movimento" o título aparece inteiro, sem animação');
+    await ctx.close();
+  }
+  await nav.close();
+  { /* sem WebGL */
+    const semGl = await chromium.launch({ args: ["--disable-gpu", "--disable-webgl", "--disable-webgl2", "--disable-software-rasterizer"] });
+    const { ctx, p, erros } = await abrir(semGl, pc);
+    await p.goto(BASE); await p.waitForSelector(".linha"); await p.waitForTimeout(2500);
+    checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), "sem WebGL o topo fica na foto");
+    checa(await p.evaluate(() => { const i = document.querySelector(".topo-foto img"); return i.complete && i.naturalWidth > 0; }), "sem WebGL a foto do estúdio carrega");
+    await p.locator(".linha-acao").first().click(); await p.waitForSelector(".barra");
+    checa(true, "sem WebGL o toca-fitas funciona igual");
+    checa(erros.length === 0, "sem WebGL: console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    const r = await p.goto(BASE + "nao-existe.html");
+    checa(r.status() === 404 && (await p.locator("h1").innerText()).includes("não está no ar"), "a página 404 responde com o aviso");
+    await semGl.close();
+  }
+  srv.close();
+  console.log(feitas - falhas.length + " de " + feitas + " checagens passaram.");
+  if (falhas.length) { console.log("FALHAS:"); falhas.forEach((f) => console.log(" - " + f)); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });

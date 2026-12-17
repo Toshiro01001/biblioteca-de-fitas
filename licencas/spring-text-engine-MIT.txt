@@ -1,0 +1,2 @@
+spring-text-engine 0.1.5
+Licença: MIT, declarada no package.json do pacote (https://www.npmjs.com/package/spring-text-engine). O pacote não traz arquivo de licença próprio.
