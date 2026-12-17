@@ -7,7 +7,7 @@
    Confere: política de segurança, console limpo, rolagem horizontal, lista de fitas, toca-fitas (tocar, pausar, régua),
    página da fita com texto, fita inexistente, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona,
    servidor fora do ar, estúdio em WebGL forçado, versão sem WebGL e com "reduzir movimento" (foto parada),
-   faixa de caracteres, rodapé com a assinatura e a página 404.
+   estante de fitas em leque, chuvisco de fita, faixa de caracteres, rodapé com a assinatura e a página 404.
    Com CAPTURAS=1 salva PNGs em tests/capturas. */
 "use strict";
 const { chromium, devices } = require("playwright");
@@ -97,6 +97,8 @@ async function tamanho(nav, nome, opcoes) {
   checa((await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).includes("script-src 'self'"), nome + ": a política de segurança está na página");
   checa(await p.evaluate((s) => [...document.querySelectorAll("script[src],link[href],img[src],source[srcset]")].every((e) => { const u = e.src || e.href || e.srcset || ""; return !/^https?:/.test(u) || u.startsWith(location.origin) || (e.tagName === "A"); }), SERVIDOR), nome + ": nenhum arquivo vem de endereço de fora");
   checa((await p.locator(".linha").count()) === 2, nome + ": a lista traz a fita do servidor e a nota 000");
+  checa((await p.locator(".estante .cf-card").count()) === 7 && (await p.locator(".estante a.cf-card").count()) === 2, nome + ": a estante abre sete fitas em leque, duas gravadas e cinco virgens");
+  checa((await p.locator('.estante a.cf-card[href="#/fita/001"] .capa-num').innerText()) === "001", nome + ": a capa da fita mostra o número e leva para a página dela");
   checa((await p.locator(".topo .botao").innerText()).includes("001"), nome + ": o botão do topo chama a fita com voz mais nova");
   checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), nome + ": com ?cena=0 o topo é a foto parada");
   checa(await semSobra(p), nome + ": a página inicial não rola de lado");
@@ -173,6 +175,10 @@ async function tamanho(nav, nome, opcoes) {
     checa((await p.locator(".topo").getAttribute("class")).includes("is-viva") && (await p.locator(".topo-palco canvas").count()) === 1, "estúdio em " + nome + ": a cena 3D liga");
     checa(await semSobra(p), "estúdio em " + nome + ": não rola de lado");
     await foto(p, "estudio-" + nome);
+    await p.evaluate(() => document.querySelector(".estante").scrollIntoView({ block: "center" })); await p.waitForTimeout(2600);
+    checa(await p.evaluate(() => [...document.querySelectorAll(".estante .cf-card")].filter((c) => getComputedStyle(c).opacity === "1").length === 7), "estante em " + nome + ": as sete fitas entram no leque");
+    checa((await p.locator(".estante canvas").count()) === 4, "estante em " + nome + ": o chuvisco de fita está por cima");
+    await foto(p, "estante-" + nome);
     await p.evaluate(() => document.querySelector(".sobre").scrollIntoView()); await p.waitForTimeout(1500);
     checa((await p.locator(".sobre > canvas").count()) === 1, "faixa de caracteres em " + nome + ": o canvas entra");
     await foto(p, "sobre-" + nome);
@@ -188,6 +194,7 @@ async function tamanho(nav, nome, opcoes) {
     await p.goto(BASE); await p.waitForSelector(".linha"); await p.waitForTimeout(800);
     checa((await p.locator(".topo").getAttribute("class")).includes("is-foto") && (await p.locator(".topo-palco canvas").count()) === 0, 'com "reduzir movimento" o topo é a foto e a cena não liga');
     checa((await p.locator(".topo-texto h1").innerText()) === "A Biblioteca de Fitas", 'com "reduzir movimento" o título aparece inteiro, sem animação');
+    checa((await p.locator(".estante canvas").count()) === 0, 'com "reduzir movimento" o chuvisco de fita não liga');
     await ctx.close();
   }
   await nav.close();

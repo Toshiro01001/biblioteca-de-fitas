@@ -6,11 +6,11 @@ Endereço: https://toshiro01001.github.io/biblioteca-de-fitas/
 
 ## O que o site é
 
-Uma estação de rádio que só toca de madrugada. Cada história é uma fita numerada: algumas têm voz e tocam aqui mesmo, outras são só texto. No topo há um estúdio vazio, com um gravador de rolo, a luz NO AR acesa e uma porta no fundo. De vez em quando a imagem falha.
+Uma estação de rádio que só toca de madrugada, em preto fosco, verde acinzentado e um toque de roxo. Cada história é uma fita numerada: algumas têm voz e tocam aqui mesmo, outras são só texto. No topo há um estúdio vazio, com um gravador de rolo, a luz NO AR acesa e uma porta no fundo. De vez em quando a imagem falha.
 
 ## Como ouvir, em passos
 
-1. Abra o site e desça até **As fitas**.
+1. Abra o site e desça até **As fitas**. As fitas ficam abertas em leque, como numa estante: as gravadas no meio, as virgens guardando lugar.
 2. Toque em **Ouvir**. Uma barra aparece embaixo da tela, com o botão de pausar, o tempo e a régua.
 3. A barra continua ali enquanto você passeia pela página. Os botões −15 e +30 voltam e avançam a história.
 4. Toque no título de uma fita para abrir a página dela. O texto da história aparece abaixo do gravador, quando ela tem texto.
@@ -28,6 +28,7 @@ Qualquer pessoa consegue abrir a tela da cabine, mas só a conta liberada no ser
 |---|---|
 | ![O estúdio no computador](docs/capa-desktop.webp) | ![O estúdio no celular](docs/capa-celular.webp) |
 | ![A página de uma fita, com o gravador e a barra](docs/fita-desktop.webp) | ![A página de uma fita no celular](docs/fita-celular.webp) |
+| ![A estante de fitas em leque](docs/estante-desktop.webp) | ![A estante no celular](docs/estante-celular.webp) |
 | ![A cabine de gravação](docs/cabine-desktop.webp) | |
 | ![A faixa de caracteres](docs/caracteres-desktop.webp) | |
 | ![O rodapé com o nome em pontos](docs/rodape-desktop.webp) | |
@@ -40,6 +41,7 @@ A fita 001 que aparece nas capturas é de teste e não existe no site.
 - **Servidor das fitas:** Supabase (banco e arquivos de áudio). A página lê a lista de fitas que estão no ar e toca o áudio direto de lá. A chave que aparece no código é pública de propósito: quem protege os dados são as regras do banco.
 - **Fita 000:** mora na própria página (`fitas/`), então aparece mesmo se o servidor cair.
 - **Estúdio do topo:** three.js (WebGL2), desenhado em código. Os rolos e os ponteiros mexem com o volume de verdade da fita. Um fiscal mede os primeiros quadros: se o aparelho não der conta, a cena vira uma foto parada por 7 dias. Sem WebGL2 ou com "reduzir movimento", fica a foto desde o começo.
+- **Estante em leque:** componente "Card Fan Carousel", do ProfitizeBuild, com GSAP. Cada cartão é a capa de uma fita, desenhada em código. Por cima passa o chuvisco "VHS tracking", da ferramenta Grain do GetLayers.
 - **Faixa de caracteres:** componente "Tipos", do ProfitizeBuild, em WebGL2 puro.
 - **Títulos:** animação "Blur In", do GetLayers, com a biblioteca `spring-text-engine`.
 - **Rodapé:** o nome em pontos (Halftone Wordmark Footer, do ProfitizeBuild) e a assinatura M1L! | RTJ.
@@ -57,11 +59,11 @@ Quem só ouve não deixa dado nenhum.
 node tests/site.cjs
 ```
 
-O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e faz 99 checagens: lista, toca-fitas, página da fita, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona, servidor fora do ar, estúdio 3D, versão sem WebGL, "reduzir movimento", rodapé e página 404. O servidor das fitas é simulado dentro do teste: ele não toca no servidor de verdade.
+O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e faz 110 checagens: lista, toca-fitas, página da fita, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona, servidor fora do ar, estúdio 3D, versão sem WebGL, "reduzir movimento", rodapé e página 404. O servidor das fitas é simulado dentro do teste: ele não toca no servidor de verdade.
 
 ## Licenças
 
-As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, three.js, IM Fell DW Pica, Courier Prime e Literata.
+As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, three.js, IM Fell DW Pica, Courier Prime e Literata.
 
 ## Segurança
 

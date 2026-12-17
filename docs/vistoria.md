@@ -92,3 +92,15 @@ Escopo: o site inteiro foi refeito como estação de podcast, com servidor (Supa
 Testes: `node tests/site.cjs` passou nas 99 checagens, em 1280x900, iPhone 13 e 320 px, com o servidor simulado. O teste com o servidor de verdade (criar a conta, gravar e publicar uma fita real) ainda precisa ser feito pelo dono, porque o ambiente de construção não alcança o endereço do Supabase.
 
 Pendências: Raio-X depois da publicação; fontes do Inverse; liberar a conta do dono; desligar o cadastro aberto; decidir o que fazer com a pausa do plano grátis.
+
+### Retoque de 17/12/2026: fitas, paleta e mais dois componentes
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Política de segurança (CSP) | Bom | Não mudou. O Card Fan Carousel vinha com uma `<style>` dentro do componente; o CSS foi levado para o arquivo de estilo, para a política continuar fechada. As fotos de exemplo do componente (Unsplash) não entraram: cada cartão é desenhado em código. |
+| Código de terceiros | Atenção | Entrou o GSAP 3.15.0. A licença dele não é MIT: é a "Standard no charge license" da GreenSock/Webflow, que libera o uso gratuito, inclusive comercial, com restrições próprias. O aviso está em `licencas/gsap-licenca-padrao.txt`. Entrou também o motor da ferramenta Grain, do GetLayers, copiado sem alteração. |
+| Peso da página | Atenção | O programa principal passou de cerca de 57 KB para cerca de 118 KB comprimidos, por causa do GSAP e do react-spring. O chuvisco (13 KB) e o estúdio 3D (130 KB) só são baixados depois que a página já apareceu. |
+| Movimento | Bom | Com "reduzir movimento" o chuvisco não liga, os títulos aparecem parados e o topo fica na foto. |
+| Estante | Bom | As fitas virgens são só desenho: não são links, não têm história e ficam escondidas de leitor de tela. |
+
+Testes: 110 checagens passaram, com servidor simulado.

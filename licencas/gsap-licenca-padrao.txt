@@ -1,0 +1,2 @@
+GSAP 3.15.0
+Licença: "Standard no charge license" da GreenSock/Webflow, não é MIT. Texto oficial: https://gsap.com/standard-license
