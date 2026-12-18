@@ -7,7 +7,8 @@
    Confere: política de segurança, console limpo, rolagem horizontal, lista de fitas, toca-fitas (tocar, pausar, régua),
    página da fita com texto, fita inexistente, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona,
    servidor fora do ar, estúdio em WebGL forçado, versão sem WebGL e com "reduzir movimento" (foto parada),
-   estante de fitas em leque, chuvisco de fita, faixa de caracteres, rodapé com a assinatura e a página 404.
+   estante de fitas em leque, chuvisco de fita, faixa de caracteres, rodapé com a assinatura e a página 404,
+   "Esqueceu a senha?" (pedir o link, chegar pelo link, link vencido) e a trilha de fundo (com uma música de mentira).
    Com CAPTURAS=1 salva PNGs em tests/capturas. */
 "use strict";
 const { chromium, devices } = require("playwright");
@@ -57,8 +58,12 @@ function wav() {
 const FITA_TESTE = { id: "a1", numero: "001", titulo: "Fita de teste", resumo: "Só existe dentro do teste.", audio_caminho: "fita-001-x.wav", audio_tipo: "audio/wav", duracao_seg: 3, publicada: true, criada_em: "2026-12-17T10:00:00Z", publicada_em: "2026-12-17T10:00:00Z", texto: "Texto de teste.\n\n## Parte dois\n\nFim." };
 
 /* o servidor de mentira: responde como o Supabase responderia, guardando tudo na memória do teste */
-async function simular(pagina, { dono = true, fora = false } = {}) {
+async function simular(pagina, { dono = true, fora = false, trilha = false } = {}) {
   const estado = { fitas: [{ ...FITA_TESTE }], pedidos: [] };
+  if (trilha) { /* uma música de mentira na pasta trilha/, só dentro do teste */
+    await pagina.route("**/trilha/indice.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ arquivo: "teste.wav", titulo: "Faixa de teste", autor: "Autor de teste" }]) }));
+    await pagina.route("**/trilha/teste.wav", (r) => r.fulfill({ status: 200, headers: { "content-type": "audio/wav", "accept-ranges": "bytes" }, body: wav() }));
+  }
   await pagina.route(SERVIDOR + "/**", async (rota) => {
     const q = rota.request(), u = q.url().replace(SERVIDOR, ""), m = q.method();
     estado.pedidos.push(m + " " + u.split("?")[0]);
@@ -67,6 +72,8 @@ async function simular(pagina, { dono = true, fora = false } = {}) {
     if (m === "OPTIONS") return rota.fulfill({ status: 204, headers: h });
     if (u.startsWith("/auth/v1/token")) return rota.fulfill({ status: 200, headers: h, body: JSON.stringify({ access_token: "tok", refresh_token: "ref", expires_in: 3600, user: { id: "u1", email: "teste@exemplo.invalid" } }) });
     if (u.startsWith("/auth/v1/logout")) return rota.fulfill({ status: 204, headers: h });
+    if (u.startsWith("/auth/v1/recover")) return rota.fulfill({ status: 200, headers: h, body: "{}" });
+    if (u.startsWith("/auth/v1/user") && m === "PUT") return rota.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: "u1", email: "teste@exemplo.invalid" }) });
     if (u.startsWith("/rest/v1/rpc/sou_dono")) return rota.fulfill({ status: 200, headers: h, body: String(dono) });
     if (u.startsWith("/storage/v1/object/public/")) return rota.fulfill({ status: 200, headers: { ...h, "content-type": "audio/wav", "accept-ranges": "bytes" }, body: wav() });
     if (u.startsWith("/storage/v1/object/") && m === "POST") return rota.fulfill({ status: 200, headers: h, body: '{"Key":"x"}' });
@@ -195,6 +202,69 @@ async function tamanho(nav, nome, opcoes) {
     checa((await p.locator(".topo").getAttribute("class")).includes("is-foto") && (await p.locator(".topo-palco canvas").count()) === 0, 'com "reduzir movimento" o topo é a foto e a cena não liga');
     checa((await p.locator(".topo-texto h1").innerText()) === "A Biblioteca de Fitas", 'com "reduzir movimento" o título aparece inteiro, sem animação');
     checa((await p.locator(".estante canvas").count()) === 0, 'com "reduzir movimento" o chuvisco de fita não liga');
+    await ctx.close();
+  }
+  { /* esqueceu a senha: pedir o link */
+    const { ctx, p, estado, erros } = await abrir(nav, pc);
+    await p.goto(BASE + "?cena=0#/cabine"); await p.getByRole("button", { name: "Esqueceu a senha?" }).click();
+    checa((await p.locator("input[name=senha]").count()) === 0, "esqueceu a senha: a tela pede só o e-mail");
+    await p.fill("input[name=email]", "teste@exemplo.invalid"); await p.locator(".ficha .botao").click(); await p.waitForSelector(".ficha .aviso");
+    checa(estado.pedidos.includes("POST /auth/v1/recover"), "esqueceu a senha: o pedido do link vai para o servidor");
+    checa((await p.locator(".ficha .aviso").innerText()).includes("link"), "esqueceu a senha: a tela avisa que o link foi enviado");
+    checa((await p.locator("input[name=senha]").count()) === 1, "esqueceu a senha: depois do pedido a tela volta para entrar");
+    checa(erros.length === 0, "esqueceu a senha: console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    await ctx.close();
+  }
+  for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* esqueceu a senha: chegar pelo link do e-mail */
+    const { ctx, p, estado } = await abrir(nav, opc);
+    await p.goto(BASE + "?cena=0#access_token=chave-de-teste&expires_in=3600&refresh_token=outra-chave&token_type=bearer&type=recovery"); await p.waitForSelector(".ficha h1");
+    checa((await p.locator(".ficha h1").innerText()) === "Senha nova", "senha nova em " + nome + ": o link do e-mail abre a tela de senha nova");
+    checa(await p.evaluate(() => location.hash === "#/cabine" && !location.href.includes("chave-de-teste")), "senha nova em " + nome + ": a chave some do endereço");
+    checa(await semSobra(p), "senha nova em " + nome + ": não rola de lado");
+    await p.fill("input[name=senha]", "senha-nova-de-teste"); await p.fill("input[name=de-novo]", "senha-diferente-123"); await p.locator(".ficha .botao").click();
+    checa((await p.locator(".ficha .aviso").innerText()).includes("iguais") && !estado.pedidos.includes("PUT /auth/v1/user"), "senha nova em " + nome + ": senhas diferentes não são enviadas");
+    await p.fill("input[name=de-novo]", "senha-nova-de-teste"); await p.locator(".ficha .botao").click(); await p.waitForSelector(".mesa");
+    checa(estado.pedidos.includes("PUT /auth/v1/user"), "senha nova em " + nome + ": a senha nova vai para o servidor e a cabine abre");
+    await foto(p, "senha-nova-" + nome);
+    await ctx.close();
+  }
+  { /* link do e-mail vencido */
+    const { ctx, p } = await abrir(nav, pc);
+    await p.goto(BASE + "?cena=0#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"); await p.waitForSelector(".ficha .aviso");
+    checa((await p.locator(".ficha .aviso").innerText()).includes("venceu") && (await p.evaluate(() => location.hash)) === "#/cabine", "link vencido: a cabine abre com o aviso, sem a página quebrada");
+    await ctx.close();
+  }
+  for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* trilha de fundo */
+    const { ctx, p, erros } = await abrir(nav, opc, { trilha: true });
+    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha"); await p.waitForSelector(".trilha");
+    checa((await p.locator(".trilha.is-tocando").count()) === 0, "trilha em " + nome + ": não toca antes do primeiro toque do visitante");
+    await p.locator(".grade h2").click(); await p.waitForSelector(".trilha.is-tocando", { timeout: 6000 }).catch(() => {});
+    checa((await p.locator(".trilha.is-tocando").count()) === 1, "trilha em " + nome + ": começa no primeiro toque");
+    checa(await semSobra(p), "trilha em " + nome + ": não rola de lado");
+    const b = await p.locator(".trilha").boundingBox();
+    checa(b.height >= 44 && b.width >= 44, "trilha em " + nome + ": o botão tem tamanho de toque");
+    await p.locator(".linha-acao").first().click(); await p.waitForSelector(".barra.is-tocando"); await p.waitForTimeout(300);
+    checa((await p.locator(".trilha.is-baixa").count()) === 1, "trilha em " + nome + ": abaixa quando uma fita toca");
+    checa((await p.locator(".rodape-trilha").innerText()).includes("Autor de teste"), "trilha em " + nome + ": o rodapé dá o crédito da música");
+    const b2 = await p.locator(".trilha").boundingBox(), bb = await p.locator(".barra").boundingBox();
+    checa(b2.y + b2.height <= bb.y, "trilha em " + nome + ": o botão fica acima do toca-fitas");
+    await foto(p, "trilha-" + nome);
+    await p.waitForSelector(".barra:not(.is-tocando)", { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
+    checa((await p.locator(".barra.is-tocando").count()) === 0 && (await p.locator(".trilha.is-baixa").count()) === 0, "trilha em " + nome + ": volta quando a fita para");
+    await p.locator(".trilha").click(); await p.waitForTimeout(2200);
+    checa((await p.locator(".trilha").getAttribute("aria-pressed")) === "false" && (await p.locator(".trilha.is-tocando").count()) === 0, "trilha em " + nome + ": o botão desliga a música");
+    await p.reload(); await p.waitForSelector(".trilha");
+    checa((await p.locator(".trilha").getAttribute("aria-pressed")) === "false", "trilha em " + nome + ": a escolha de desligar fica guardada");
+    await p.locator(".trilha").click(); await p.waitForSelector(".trilha.is-tocando", { timeout: 6000 }).catch(() => {});
+    await p.evaluate(() => { location.hash = "#/cabine"; }); await p.waitForSelector(".ficha"); await p.waitForTimeout(2200);
+    checa((await p.locator(".trilha.is-tocando").count()) === 0, "trilha em " + nome + ": fica muda na cabine");
+    checa(erros.length === 0, "trilha em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    await ctx.close();
+  }
+  { /* sem música na pasta, a trilha não aparece */
+    const { ctx, p } = await abrir(nav, pc);
+    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(600);
+    checa((await p.locator(".trilha").count()) === 0 && (await p.locator(".rodape-trilha").count()) === 0, "sem música na pasta trilha/ o botão e o crédito não aparecem");
     await ctx.close();
   }
   await nav.close();

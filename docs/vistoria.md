@@ -133,3 +133,17 @@ Testes: 110 checagens passaram, com servidor simulado.
 - Estúdio 3D: a pilha de fitas foi afastada do link "Como a estação funciona". As duas fotos paradas do topo foram refeitas.
 
 Nada disso muda a segurança. Testes: 110 checagens passaram, com servidor simulado.
+
+### Senha esquecida e música de fundo (17/12/2026, noite)
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Senha esquecida | Bom | O pedido vai para o servidor da estação, que manda o e-mail. A tela responde igual para e-mail que existe e que não existe, para ninguém descobrir quem tem conta. A senha nova pede pelo menos 10 caracteres, escrita duas vezes. |
+| Chave do link | Bom | O link do e-mail volta para a página com uma chave de uso único depois do "#". A página lê a chave uma vez e apaga do endereço na hora, para ela não ficar no histórico nem ser copiada junto com o link. |
+| Link vencido | Bom | Em vez de uma página quebrada, a cabine abre com o aviso de que o link venceu. |
+| Painel do servidor | Pendente | O endereço do site precisa estar cadastrado no painel do Supabase (Site URL e Redirect URLs). Enquanto estiver o endereço de fábrica, o link do e-mail cai em `localhost:3000`. O cadastro aberto também continua ligado. |
+| Música de fundo | Bom | As músicas saem do próprio site, da pasta `trilha/`. Nenhum endereço de fora entrou e a política de segurança não mudou. Nome de arquivo fora do padrão é ignorado. |
+| Guardado no aparelho | Bom | Uma chave nova, `biblioteca-fitas:trilha`, guarda só se a pessoa desligou a música. |
+| Licença das músicas | Pendente | A pasta está vazia. As músicas pedidas são do compositor Myuu (uma delas é versão de música de outro autor). Só entram depois de conferida a licença e de o arquivo vir de fonte oficial. |
+
+Testes: 168 checagens passaram, com servidor simulado e uma música de mentira.

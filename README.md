@@ -30,6 +30,7 @@ Qualquer pessoa consegue abrir a tela da cabine, mas só a conta liberada no ser
 | ![A página de uma fita, com o gravador e a barra](docs/fita-desktop.webp) | ![A página de uma fita no celular](docs/fita-celular.webp) |
 | ![A estante de fitas em leque](docs/estante-desktop.webp) | ![A estante no celular](docs/estante-celular.webp) |
 | ![A falha de rastreio que separa as seções](docs/rastreio-desktop.webp) | |
+| ![O botão da trilha de fundo, acima do toca-fitas](docs/trilha-desktop.webp) | ![A trilha no celular](docs/trilha-celular.webp) |
 | ![A cabine de gravação](docs/cabine-desktop.webp) | |
 | ![A faixa de caracteres](docs/caracteres-desktop.webp) | |
 | ![O rodapé com o nome em pontos](docs/rodape-desktop.webp) | |
@@ -73,3 +74,32 @@ Os títulos usam a fonte Swarsh Daisy, que veio do pack de fontes do Inverse for
 ## Segurança
 
 A vistoria de segurança está em [`docs/vistoria.md`](docs/vistoria.md).
+
+## Música de fundo
+
+A estação pode tocar música de fundo enquanto a pessoa passeia pelo site. Hoje a pasta está vazia, então nada toca e o botão nem aparece.
+
+Como funciona quando há música:
+
+- A música só começa depois do primeiro toque ou clique na página. Nenhum navegador deixa um site começar a tocar sozinho.
+- As faixas saem em ordem sorteada.
+- Quando uma fita começa a tocar, a música abaixa. Quando a fita para, ela volta.
+- O botão "trilha", no canto de baixo, liga e desliga. A escolha fica guardada no aparelho.
+- Na cabine a música fica muda, para não vazar na gravação.
+
+Para colocar uma música:
+
+1. Ponha o arquivo (MP3, M4A, OGG ou WAV) na pasta `trilha/`.
+2. Abra `trilha/indice.json` e acrescente uma linha com o nome do arquivo, o título e o autor:
+
+```json
+[
+  { "arquivo": "nome-do-arquivo.mp3", "titulo": "Nome da música", "autor": "Nome do autor" }
+]
+```
+
+O nome do autor aparece no rodapé, como crédito. Só coloque música que você pode usar: sua, de licença aberta ou com autorização do autor.
+
+## Esqueci a senha da cabine
+
+Na tela da cabine, toque em **Esqueceu a senha?**, escreva o e-mail da conta e toque em **Mandar o link**. O servidor envia um e-mail com um link que vale por 1 hora e só funciona uma vez. O link abre a tela **Senha nova**: escreva a senha duas vezes e a cabine abre.
