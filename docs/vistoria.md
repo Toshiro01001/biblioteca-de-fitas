@@ -114,3 +114,14 @@ Testes: 110 checagens passaram, com servidor simulado.
 | Página de erro | Bom | A 404 apontava para um arquivo de fonte que não existia e caía na fonte do aparelho. Agora usa a mesma fonte dos títulos. |
 
 Testes: 110 checagens passaram, com servidor simulado.
+
+### Texturas do Inverse (17/12/2026, noite)
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Arquivos | Bom | Entraram três imagens, todas servidas do próprio site: falha de rastreio entre as seções (10 KB), fita virgem (6 KB) e poeira das capas gravadas (10 KB). Os originais, de até 50 MB, não estão no repositório. |
+| Política de segurança | Bom | Não mudou: as imagens são carregadas pelo arquivo de estilo, sem endereço de fora. |
+| Leitor de tela | Bom | As duas faixas de rastreio são só enfeite e ficam escondidas de leitor de tela. |
+| Licença | Atenção | As texturas vieram do pack do Inverse sem arquivo de licença junto. Vale a mesma regra das fontes: se o autor reclamar, a imagem é trocada. |
+
+Testes: 110 checagens passaram, com servidor simulado.

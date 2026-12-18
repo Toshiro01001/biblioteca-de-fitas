@@ -29,6 +29,7 @@ Qualquer pessoa consegue abrir a tela da cabine, mas só a conta liberada no ser
 | ![O estúdio no computador](docs/capa-desktop.webp) | ![O estúdio no celular](docs/capa-celular.webp) |
 | ![A página de uma fita, com o gravador e a barra](docs/fita-desktop.webp) | ![A página de uma fita no celular](docs/fita-celular.webp) |
 | ![A estante de fitas em leque](docs/estante-desktop.webp) | ![A estante no celular](docs/estante-celular.webp) |
+| ![A falha de rastreio que separa as seções](docs/rastreio-desktop.webp) | |
 | ![A cabine de gravação](docs/cabine-desktop.webp) | |
 | ![A faixa de caracteres](docs/caracteres-desktop.webp) | |
 | ![O rodapé com o nome em pontos](docs/rodape-desktop.webp) | |
@@ -64,6 +65,8 @@ O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e fa
 ## Licenças
 
 As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, three.js, Courier Prime e Literata.
+
+As capas das fitas e a faixa que separa as seções usam três texturas do pack do Inverse for Designers, em versões reduzidas (nota em `licencas/texturas-inverse-nota.txt`).
 
 Os títulos usam a fonte Swarsh Daisy, que veio do pack de fontes do Inverse for Designers, assinatura minha. Ela não é de licença aberta: a nota está em `licencas/swarsh-daisy-nota.txt` e os arquivos dela não devem ser copiados para outro projeto.
 
