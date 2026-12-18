@@ -125,3 +125,11 @@ Testes: 110 checagens passaram, com servidor simulado.
 | Licença | Atenção | As texturas vieram do pack do Inverse sem arquivo de licença junto. Vale a mesma regra das fontes: se o autor reclamar, a imagem é trocada. |
 
 Testes: 110 checagens passaram, com servidor simulado.
+
+### Três acertos de acabamento (17/12/2026, noite)
+
+- Título animado: o par "fi" e o par "fl" usam a letra dupla da própria fonte, para o "f" não ficar afastado. O leitor de tela continua lendo o texto original.
+- Capas das fitas virgens: a textura ficou mais clara e a tira de fita adesiva subiu para não passar por cima do rótulo.
+- Estúdio 3D: a pilha de fitas foi afastada do link "Como a estação funciona". As duas fotos paradas do topo foram refeitas.
+
+Nada disso muda a segurança. Testes: 110 checagens passaram, com servidor simulado.
