@@ -104,3 +104,13 @@ Pendências: Raio-X depois da publicação; fontes do Inverse; liberar a conta d
 | Estante | Bom | As fitas virgens são só desenho: não são links, não têm história e ficam escondidas de leitor de tela. |
 
 Testes: 110 checagens passaram, com servidor simulado.
+
+### Fonte dos títulos trocada (17/12/2026, noite)
+
+| Item | Situação | O que foi visto |
+| --- | --- | --- |
+| Fontes | Bom | Os títulos passaram de IM Fell DW Pica para Swarsh Daisy (Regular e Italic). Os dois arquivos são servidos do próprio site, só com os sinais do português (18 KB e 17 KB). Nenhum endereço de fora entrou e a política de segurança não mudou. |
+| Licença | Atenção | A Swarsh Daisy veio do pack de fontes do Inverse for Designers. O uso foi liberado pelo criador do Inverse, não pelo autor da fonte. Se o autor reclamar, a fonte é trocada. Nota em `licencas/swarsh-daisy-nota.txt`. |
+| Página de erro | Bom | A 404 apontava para um arquivo de fonte que não existia e caía na fonte do aparelho. Agora usa a mesma fonte dos títulos. |
+
+Testes: 110 checagens passaram, com servidor simulado.

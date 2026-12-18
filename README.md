@@ -63,7 +63,9 @@ O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e fa
 
 ## Licenças
 
-As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, three.js, IM Fell DW Pica, Courier Prime e Literata.
+As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, three.js, Courier Prime e Literata.
+
+Os títulos usam a fonte Swarsh Daisy, que veio do pack de fontes do Inverse for Designers, assinatura minha. Ela não é de licença aberta: a nota está em `licencas/swarsh-daisy-nota.txt` e os arquivos dela não devem ser copiados para outro projeto.
 
 ## Segurança
 
