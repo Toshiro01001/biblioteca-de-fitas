@@ -8,6 +8,19 @@ Endereço: https://toshiro01001.github.io/biblioteca-de-fitas/
 
 Uma estação de rádio que só toca de madrugada, em preto fosco, verde acinzentado e um toque de roxo. Cada história é uma fita numerada: algumas têm voz e tocam aqui mesmo, outras são só texto. No topo há um estúdio vazio, com um gravador de rolo, a luz NO AR acesa e uma porta no fundo. De vez em quando a imagem falha.
 
+## O painel (desde 25/12/2026)
+
+O desenho segue o mockup que eu fiz: menu ao lado, busca em cima e a fita em destaque.
+
+- **A TV de entrada.** Quem chega pela página inicial vê uma TV em chuvisco. Tocar na tela liga o nome da estação e abre o site. Aparece uma vez por visita; quem chega por um link direto de fita não passa por ela.
+- **O menu.** Início, Episódios (as fitas com voz), Arquivos (as fitas só de texto) e Sobre. No computador fica na coluna da esquerda; no celular vira quatro botões no pé da tela.
+- **A busca.** Procura pelo nome, pelo número ou pela sinopse da fita, sem ligar para maiúsculas nem acentos.
+- **O início.** O estúdio continua no topo, agora dentro do painel. Embaixo vêm as últimas fitas em cartões e a estante em leque.
+- **A página da fita.** Capa, título, botão de ouvir, voltar 15 s, avançar 30 s, velocidade (1x, 1,25x, 1,5x e 0,75x) e a régua do tempo. Duas abas: Sobre (a sinopse) e Texto (a história escrita). O botão redondo copia o link.
+- **O toca-fitas.** No computador fica no pé do menu; no celular, logo acima dos botões.
+
+Só entra o que existe de verdade: não há coleção, comentário, número de episódio nem ouvinte inventado.
+
 ## Como ouvir, em passos
 
 1. Abra o site e desça até **As fitas**. As fitas ficam abertas em leque, como numa estante: as gravadas no meio, as virgens guardando lugar.

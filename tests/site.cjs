@@ -100,7 +100,7 @@ const foto = async (p, nome, cheia) => { if (CAPTURAS) { fs.mkdirSync(CAP_DIR, {
 
 async function tamanho(nav, nome, opcoes) {
   const { ctx, p, erros, estado } = await abrir(nav, opcoes);
-  await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha");
+  await p.goto(BASE + "?cena=0&tv=0"); await p.waitForSelector(".linha");
   checa((await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).includes("script-src 'self'"), nome + ": a política de segurança está na página");
   checa(await p.evaluate((s) => [...document.querySelectorAll("script[src],link[href],img[src],source[srcset]")].every((e) => { const u = e.src || e.href || e.srcset || ""; return !/^https?:/.test(u) || u.startsWith(location.origin) || (e.tagName === "A"); }), SERVIDOR), nome + ": nenhum arquivo vem de endereço de fora");
   checa((await p.locator(".linha").count()) === 2, nome + ": a lista traz a fita do servidor e a nota 000");
@@ -110,27 +110,56 @@ async function tamanho(nav, nome, opcoes) {
   checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), nome + ": com ?cena=0 o topo é a foto parada");
   checa(await semSobra(p), nome + ": a página inicial não rola de lado");
   await foto(p, nome + "-inicio", true);
+  /* o painel: menu, busca e as listas */
+  checa((await p.locator(".menu a").count()) === 4 && (await p.locator('.menu a[aria-current="page"]').innerText()).includes("Início"), nome + ": o menu tem quatro seções e acende o Início");
+  checa(await p.evaluate(() => [...document.querySelectorAll(".menu a, .busca, .lista-cartoes .linha-acao")].every((e) => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; })), nome + ": menu, busca e botões dos cartões têm tamanho de toque");
+  checa((await p.locator(".lista-cartoes .linha-capa .capa-num").first().innerText()) === "001", nome + ": o cartão da fita mostra a capa com o número");
+  await p.fill(".busca input", "TESTE"); await p.waitForSelector("#lista-t");
+  checa((await p.locator("#lista-t").getAttribute("aria-label") || await p.locator("#lista-t").innerText()) === "Busca" && (await p.locator(".linha").count()) === 1, nome + ": a busca acha a fita pelo nome, sem ligar para maiúsculas");
+  await p.fill(".busca input", "nao existe isso"); await p.waitForSelector(".grade-vazia");
+  checa((await p.locator(".linha").count()) === 0, nome + ": busca sem resultado avisa que não achou");
+  await p.fill(".busca input", ""); await p.waitForSelector(".topo");
+  checa((await p.locator(".lista-cartoes .linha").count()) === 2, nome + ": apagar a busca volta para o início");
+  await p.locator('.menu a[href="#/episodios"]').click(); await p.waitForSelector("#lista-t");
+  checa((await p.locator(".linha").count()) === 1 && (await p.locator(".linha-num").first().innerText()) === "001" && (await p.locator('.menu a[aria-current="page"]').innerText()).includes("Episódios"), nome + ": Episódios lista só as fitas com voz");
+  checa(await semSobra(p), nome + ": Episódios não rola de lado");
+  await foto(p, nome + "-episodios");
+  await p.locator('.menu a[href="#/arquivos"]').click(); await p.waitForFunction(() => (document.querySelector(".linha-num") || {}).textContent === "000");
+  checa((await p.locator(".linha").count()) === 1 && (await p.locator(".linha a.linha-acao").innerText()) === "Ler", nome + ": Arquivos lista só as fitas de texto");
+  await p.locator('.menu a[href="#/"]').click(); await p.waitForSelector(".lista-cartoes .linha");
   await p.locator(".linha-acao", { hasText: "Ouvir" }).first().click(); await p.waitForSelector(".barra.is-tocando");
   checa(true, nome + ": tocar numa fita abre a barra e o som começa");
   await p.waitForTimeout(900);
   checa(Number(await p.locator(".barra .regua").getAttribute("aria-valuenow")) >= 0 && (await p.locator(".barra .regua").getAttribute("aria-valuemax")) === "3", nome + ": a régua conhece o tempo da fita");
   checa(await semSobra(p), nome + ": a barra do toca-fitas cabe na tela");
+  { const b = await p.locator(".barra").boundingBox(), m = await p.locator(".lateral").boundingBox(), largo = (await p.viewportSize()).width >= 960;
+    checa(largo ? (b.x === 0 && b.width <= m.width + 1) : (b.y + b.height <= m.y + 1), nome + (largo ? ": no computador o toca-fitas fica dentro do menu" : ": no celular o toca-fitas fica acima do menu de baixo")); }
   await p.locator(".barra-tocar").click(); await p.waitForTimeout(250);
   checa(!(await p.locator(".barra").getAttribute("class")).includes("is-tocando"), nome + ": pausar funciona");
   await p.locator(".barra .regua").focus(); await p.keyboard.press("ArrowRight");
   checa(true, nome + ": a régua aceita o teclado");
-  await p.locator('.linha h3 a[href="#/fita/001"]').click(); await p.waitForSelector(".fita-texto h3");
+  await p.locator('.linha h3 a[href="#/fita/001"]').click(); await p.waitForSelector(".deck");
+  checa((await p.locator(".abas [role=tab]").count()) === 2 && (await p.locator("#aba-sobre").getAttribute("aria-selected")) === "true" && (await p.locator(".fita-sobre").innerText()).includes("Só existe dentro do teste"), nome + ": a fita com voz abre na aba Sobre, com a sinopse");
+  checa((await p.locator(".migalha a").getAttribute("href")) === "#/episodios" && (await p.locator('.menu a[aria-current="page"]').innerText()).includes("Episódios"), nome + ": a página da fita mostra o caminho e acende Episódios no menu");
+  await p.locator(".deck-passo").click();
+  checa((await p.locator(".deck-passo").innerText()) === "1,25x" && (await p.evaluate(() => true)), nome + ": o botão de velocidade passa para 1,25x");
+  await p.locator(".deck-passo").click(); await p.locator(".deck-passo").click(); await p.locator(".deck-passo").click();
+  checa((await p.locator(".deck-passo").innerText()) === "1x", nome + ": a velocidade dá a volta e retorna para 1x");
+  await p.locator(".fita-trilho .redondo").click(); await p.waitForSelector(".fita .aviso");
+  checa(/copi/i.test(await p.locator(".fita .aviso").innerText()), nome + ": o botão de compartilhar copia o link, ou mostra o endereço para copiar");
+  { const c = await p.locator(".fita-capa").boundingBox(); checa(c.width >= 120 && c.height > c.width, nome + ": a capa da fita aparece ao lado do título"); }
+  await p.locator("#aba-texto").click(); await p.waitForSelector(".fita-texto h3");
   checa((await p.locator(".deck").count()) === 1 && (await p.locator(".fita-texto").innerText()).includes("Parte dois"), nome + ": a página da fita mostra o gravador e o texto");
   checa((await p.locator(".barra").count()) === 1, nome + ": a barra continua na página da fita");
   checa(await semSobra(p), nome + ": a página da fita não rola de lado");
   await foto(p, nome + "-fita");
-  await p.goto(BASE + "?cena=0#/fita/777"); await p.waitForSelector(".fita h1");
+  await p.goto(BASE + "?cena=0&tv=0#/fita/777"); await p.waitForSelector(".fita h1");
   checa((await p.locator(".fita h1").innerText()).includes("não está"), nome + ": fita que não existe mostra o aviso");
-  await p.goto(BASE + "?cena=0#/fita/000"); await p.waitForSelector(".fita-texto h3");
+  await p.goto(BASE + "?cena=0&tv=0#/fita/000"); await p.waitForSelector(".fita-texto h3");
   checa((await p.locator(".fita-texto").innerText()).includes("Como ouvir"), nome + ": a fita 000 abre o texto que mora na página");
 
   /* cabine */
-  await p.goto(BASE + "?cena=0#/cabine"); await p.waitForSelector(".ficha input[name=email]");
+  await p.goto(BASE + "?cena=0&tv=0#/cabine"); await p.waitForSelector(".ficha input[name=email]");
   checa(await semSobra(p), nome + ": a entrada da cabine cabe na tela");
   await p.fill("input[name=email]", "teste@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
   await p.waitForSelector(".mesa");
@@ -165,20 +194,20 @@ async function tamanho(nav, nome, opcoes) {
 
   { /* conta que entra mas não é dona */
     const { ctx, p } = await abrir(nav, pc, { dono: false });
-    await p.goto(BASE + "?cena=0#/cabine"); await p.fill("input[name=email]", "outra@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
+    await p.goto(BASE + "?cena=0&tv=0#/cabine"); await p.fill("input[name=email]", "outra@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
     await p.waitForSelector(".ficha-nota strong");
     checa((await p.locator(".mesa").count()) === 0, "conta que não é dona não vê a mesa de gravação");
     await ctx.close();
   }
   { /* servidor fora do ar */
     const { ctx, p } = await abrir(nav, pc, { fora: true });
-    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha");
+    await p.goto(BASE + "?cena=0&tv=0"); await p.waitForSelector(".linha");
     checa((await p.locator(".linha").count()) === 1 && (await p.locator(".grade .aviso").count()) === 1, "com o servidor fora do ar a página mostra a nota 000 e um aviso");
     await ctx.close();
   }
   for (const [nome, opc] of [["1366", { viewport: { width: 1366, height: 768 } }], ["iPhone 13", iphone]]) { /* estúdio em WebGL */
     const { ctx, p, erros } = await abrir(nav, opc);
-    await p.goto(BASE + "?cena=1"); await p.waitForSelector(".topo.is-viva", { timeout: 20000 }).catch(() => {});
+    await p.goto(BASE + "?cena=1&tv=0"); await p.waitForSelector(".topo.is-viva", { timeout: 20000 }).catch(() => {});
     checa((await p.locator(".topo").getAttribute("class")).includes("is-viva") && (await p.locator(".topo-palco canvas").count()) === 1, "estúdio em " + nome + ": a cena 3D liga");
     checa(await semSobra(p), "estúdio em " + nome + ": não rola de lado");
     await foto(p, "estudio-" + nome);
@@ -186,7 +215,7 @@ async function tamanho(nav, nome, opcoes) {
     checa(await p.evaluate(() => [...document.querySelectorAll(".estante .cf-card")].filter((c) => getComputedStyle(c).opacity === "1").length === 7), "estante em " + nome + ": as sete fitas entram no leque");
     checa((await p.locator(".estante canvas").count()) === 4, "estante em " + nome + ": o chuvisco de fita está por cima");
     await foto(p, "estante-" + nome);
-    await p.evaluate(() => document.querySelector(".sobre").scrollIntoView()); await p.waitForTimeout(1500);
+    await p.evaluate(() => { location.hash = "#/sobre"; }); await p.waitForSelector(".sobre"); await p.waitForTimeout(1500);
     checa((await p.locator(".sobre > canvas").count()) === 1, "faixa de caracteres em " + nome + ": o canvas entra");
     await foto(p, "sobre-" + nome);
     await p.evaluate(() => document.querySelector(".rodape").scrollIntoView()); await p.waitForTimeout(1200);
@@ -196,9 +225,37 @@ async function tamanho(nav, nome, opcoes) {
     checa(erros.length === 0, "estúdio em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
     await ctx.close();
   }
+  for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* a entrada: a TV em chuvisco */
+    const { ctx, p, erros } = await abrir(nav, opc);
+    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".entrada .tv");
+    checa((await p.locator(".casa").getAttribute("inert")) !== null && (await p.locator(".tv-tela canvas").count()) === 1, "entrada em " + nome + ": a TV aparece na frente e o painel fica parado atrás");
+    checa(await p.evaluate(() => { const c = document.querySelector(".tv-tela canvas"), d = c.getContext("2d").getImageData(0, 0, 40, 40).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1]; return s > 0; }), "entrada em " + nome + ": a tela mostra o chuvisco");
+    checa(await semSobra(p) && await p.evaluate(() => { const r = document.querySelector(".tv").getBoundingClientRect(), d = document.querySelector(".entrada-dica").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && d.bottom <= innerHeight; }), "entrada em " + nome + ": a TV e o aviso cabem na tela");
+    await foto(p, "entrada-" + nome);
+    await p.locator(".tv").click(); await p.waitForSelector(".entrada.is-titulo");
+    checa((await p.locator(".tv-nome").innerText()).replace(/\s+/g, " ").toLowerCase().includes("biblioteca de fitas"), "entrada em " + nome + ": o toque liga o nome da estação na tela");
+    await p.waitForTimeout(700); await foto(p, "entrada-titulo-" + nome);
+    await p.waitForSelector(".entrada", { state: "detached", timeout: 6000 }).catch(() => {});
+    checa((await p.locator(".entrada").count()) === 0 && (await p.locator(".casa").getAttribute("inert")) === null && (await p.locator(".topo").count()) === 1, "entrada em " + nome + ": depois da TV o painel abre");
+    await p.reload(); await p.waitForSelector(".linha");
+    checa((await p.locator(".entrada").count()) === 0, "entrada em " + nome + ": na mesma visita a TV não aparece de novo");
+    checa(erros.length === 0, "entrada em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    await ctx.close();
+  }
+  { /* quem chega por um link direto não passa pela TV, e com "reduzir movimento" o toque entra direto */
+    const a = await abrir(nav, pc);
+    await a.p.goto(BASE + "?cena=0#/fita/000"); await a.p.waitForSelector(".fita-texto h3");
+    checa((await a.p.locator(".entrada").count()) === 0, "link direto para uma fita não passa pela TV");
+    await a.ctx.close();
+    const b = await abrir(nav, { ...pc, reducedMotion: "reduce" });
+    await b.p.goto(BASE + "?cena=0"); await b.p.waitForSelector(".entrada .tv"); await b.p.keyboard.press("Enter");
+    await b.p.waitForSelector(".entrada", { state: "detached", timeout: 2000 }).catch(() => {});
+    checa((await b.p.locator(".entrada").count()) === 0, 'com "reduzir movimento" a TV fica parada e a tecla Enter entra direto');
+    await b.ctx.close();
+  }
   { /* reduzir movimento */
     const { ctx, p } = await abrir(nav, { ...pc, reducedMotion: "reduce" });
-    await p.goto(BASE); await p.waitForSelector(".linha"); await p.waitForTimeout(800);
+    await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(800);
     checa((await p.locator(".topo").getAttribute("class")).includes("is-foto") && (await p.locator(".topo-palco canvas").count()) === 0, 'com "reduzir movimento" o topo é a foto e a cena não liga');
     checa((await p.locator(".topo-texto h1").innerText()) === "A Biblioteca de Fitas", 'com "reduzir movimento" o título aparece inteiro, sem animação');
     checa((await p.locator(".estante canvas").count()) === 0, 'com "reduzir movimento" o chuvisco de fita não liga');
@@ -206,7 +263,7 @@ async function tamanho(nav, nome, opcoes) {
   }
   { /* esqueceu a senha: pedir o link */
     const { ctx, p, estado, erros } = await abrir(nav, pc);
-    await p.goto(BASE + "?cena=0#/cabine"); await p.getByRole("button", { name: "Esqueceu a senha?" }).click();
+    await p.goto(BASE + "?cena=0&tv=0#/cabine"); await p.getByRole("button", { name: "Esqueceu a senha?" }).click();
     checa((await p.locator("input[name=senha]").count()) === 0, "esqueceu a senha: a tela pede só o e-mail");
     await p.fill("input[name=email]", "teste@exemplo.invalid"); await p.locator(".ficha .botao").click(); await p.waitForSelector(".ficha .aviso");
     checa(estado.pedidos.includes("POST /auth/v1/recover"), "esqueceu a senha: o pedido do link vai para o servidor");
@@ -217,7 +274,7 @@ async function tamanho(nav, nome, opcoes) {
   }
   for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* esqueceu a senha: chegar pelo link do e-mail */
     const { ctx, p, estado } = await abrir(nav, opc);
-    await p.goto(BASE + "?cena=0#access_token=chave-de-teste&expires_in=3600&refresh_token=outra-chave&token_type=bearer&type=recovery"); await p.waitForSelector(".ficha h1");
+    await p.goto(BASE + "?cena=0&tv=0#access_token=chave-de-teste&expires_in=3600&refresh_token=outra-chave&token_type=bearer&type=recovery"); await p.waitForSelector(".ficha h1");
     checa((await p.locator(".ficha h1").innerText()) === "Senha nova", "senha nova em " + nome + ": o link do e-mail abre a tela de senha nova");
     checa(await p.evaluate(() => location.hash === "#/cabine" && !location.href.includes("chave-de-teste")), "senha nova em " + nome + ": a chave some do endereço");
     checa(await semSobra(p), "senha nova em " + nome + ": não rola de lado");
@@ -230,15 +287,15 @@ async function tamanho(nav, nome, opcoes) {
   }
   { /* link do e-mail vencido */
     const { ctx, p } = await abrir(nav, pc);
-    await p.goto(BASE + "?cena=0#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"); await p.waitForSelector(".ficha .aviso");
+    await p.goto(BASE + "?cena=0&tv=0#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"); await p.waitForSelector(".ficha .aviso");
     checa((await p.locator(".ficha .aviso").innerText()).includes("venceu") && (await p.evaluate(() => location.hash)) === "#/cabine", "link vencido: a cabine abre com o aviso, sem a página quebrada");
     await ctx.close();
   }
   for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* trilha de fundo */
     const { ctx, p, erros } = await abrir(nav, opc, { trilha: true });
-    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha"); await p.waitForSelector(".trilha");
+    await p.goto(BASE + "?cena=0&tv=0"); await p.waitForSelector(".linha"); await p.waitForSelector(".trilha");
     checa((await p.locator(".trilha.is-tocando").count()) === 0, "trilha em " + nome + ": não toca antes do primeiro toque do visitante");
-    await p.locator(".grade h2").click(); await p.waitForSelector(".trilha.is-tocando", { timeout: 6000 }).catch(() => {});
+    await p.locator("#fitas-t").click(); await p.waitForSelector(".trilha.is-tocando", { timeout: 6000 }).catch(() => {});
     checa((await p.locator(".trilha.is-tocando").count()) === 1, "trilha em " + nome + ": começa no primeiro toque");
     checa(await semSobra(p), "trilha em " + nome + ": não rola de lado");
     const b = await p.locator(".trilha").boundingBox();
@@ -263,7 +320,7 @@ async function tamanho(nav, nome, opcoes) {
   }
   { /* sem música na pasta, a trilha não aparece */
     const { ctx, p } = await abrir(nav, pc);
-    await p.goto(BASE + "?cena=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(600);
+    await p.goto(BASE + "?cena=0&tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(600);
     checa((await p.locator(".trilha").count()) === 0 && (await p.locator(".rodape-trilha").count()) === 0, "sem música na pasta trilha/ o botão e o crédito não aparecem");
     await ctx.close();
   }
@@ -271,7 +328,7 @@ async function tamanho(nav, nome, opcoes) {
   { /* sem WebGL */
     const semGl = await chromium.launch({ args: ["--disable-gpu", "--disable-webgl", "--disable-webgl2", "--disable-software-rasterizer"] });
     const { ctx, p, erros } = await abrir(semGl, pc);
-    await p.goto(BASE); await p.waitForSelector(".linha"); await p.waitForTimeout(2500);
+    await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(2500);
     checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), "sem WebGL o topo fica na foto");
     checa(await p.evaluate(() => { const i = document.querySelector(".topo-foto img"); return i.complete && i.naturalWidth > 0; }), "sem WebGL a foto do estúdio carrega");
     await p.locator(".linha-acao").first().click(); await p.waitForSelector(".barra");

@@ -147,3 +147,19 @@ Nada disso muda a segurança. Testes: 110 checagens passaram, com servidor simul
 | Licença das músicas | Pendente | A pasta está vazia. As músicas pedidas são do compositor Myuu (uma delas é versão de música de outro autor). Só entram depois de conferida a licença e de o arquivo vir de fonte oficial. |
 
 Testes: 168 checagens passaram, com servidor simulado e uma música de mentira.
+
+## 25/12/2026: painel novo (menu, busca, TV de entrada e página da fita)
+
+O que mudou e o que eu conferi:
+
+- **Nenhum endereço novo de fora.** A política de segurança do `index.html` continua igual: só a própria página e o servidor da estação. A TV de entrada é desenhada aqui mesmo (um quadro pequeno de chuvisco), sem vídeo, sem imagem de fora e sem WebGL.
+- **O que fica guardado no navegador.** Uma marca nova, `biblioteca-fitas:entrou`, na memória da visita (`sessionStorage`): diz só que a pessoa já passou pela TV, e some ao fechar a aba. Nada de dado pessoal.
+- **Busca.** Roda dentro da página, sobre a lista de fitas que já foi carregada. O que a pessoa digita não vai para servidor nenhum e não fica guardado.
+- **Compartilhar.** O botão copia o endereço da fita para a área de transferência. Se o navegador não deixar, o endereço aparece escrito na tela para copiar à mão.
+- **Velocidade da voz.** Só muda a velocidade do toca-fitas naquela visita. Não guarda nada.
+- **Texto das fitas.** Continua entrando como texto puro: uma fita não consegue rodar código na página.
+- **Cabine.** Não mudou. Continua fora do painel, com a mesma entrada e as mesmas regras do servidor.
+
+Testes: `node tests/site.cjs`, 239 de 239 checagens, em 1280 px, iPhone 13 e 320 px, com servidor simulado (nenhuma fita de teste foi gravada no servidor de verdade).
+
+Não conferido: fluidez em aparelho de verdade e o Raio-X do ProfitizeBuild, que roda depois de publicar.
