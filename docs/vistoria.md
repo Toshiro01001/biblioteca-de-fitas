@@ -191,3 +191,14 @@ O que mudou: a cabine ganhou gravação com pausar e finalizar, importação de 
 - **Texto para voz:** não foi ligado. Depende de serviço pago com chave secreta, que não pode ficar numa página pública.
 - **Testes:** 350 de 350, com servidor simulado e microfone de mentira, em 1280 px, iPhone 13 e 320 px.
 - **Não conferido:** o som de verdade (volume, qualidade do MP3 ao ouvido), gravação em iPhone real, projetos longos (acima de 20 minutos) e o Raio-X desta versão.
+
+## 25/12/2026 (quarta passada): fontes novas e cabine mais perto do mockup
+
+- **Fontes:** saíram Swarsh Daisy e Courier Prime. Entraram Foramte (títulos), Grift (tela), Morguns Condensed (números) e SA Yesenin (etiqueta, só maiúsculas e números), todas do pack do Inverse, servidas do próprio site. A Literata continua no texto das histórias. Nota em `licencas/fontes-inverse-nota.txt`. Ressalva antiga que continua valendo: a liberação veio do criador do Inverse, não do autor de cada fonte.
+- **Fotos novas na cabine:** microfone, fitas ao fundo e etiqueta, geradas por IA no GetLayers, sem marca, pessoa ou lugar de verdade. Servidas do próprio site.
+- **Monitoramento:** chave nova que deixa o dono se ouvir enquanto grava. Fica desligada por padrão e o som não sai do aparelho.
+- **Soltar arquivos na linha do tempo:** os arquivos são lidos no navegador, como na importação. Nada é enviado.
+- **Política de segurança:** sem mudança. Nenhuma origem nova.
+- **Correção achada na vistoria:** o menu "Mais opções" ficava atrás dos painéis e, no celular, saía da tela. Corrigido e coberto por teste.
+- **Testes:** 365 de 365.
+- **Não conferido:** o som de verdade, aparelho real e o Raio-X desta versão.

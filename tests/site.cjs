@@ -171,6 +171,11 @@ async function tamanho(nav, nome, opcoes) {
   checa((await p.locator(".estudio-titulo h1").innerText()) === "Cabine de Gravação" && (await p.locator('.menu a[href="#/cabine"][aria-current="page"]').count()) === 1, nome + ": a cabine abre dentro do painel, com o menu marcando onde estou");
   checa((await p.locator(".lt-cabecas .lt-cabeca").count()) === 3 && (await p.locator(".canais .canal").count()) === 4, nome + ": a linha do tempo tem três trilhas e a mesa tem os quatro volumes");
   checa(await p.locator(".estudio-acoes .tecla-cheia").isDisabled(), nome + ": sem som na linha do tempo não dá para exportar");
+  checa(await p.evaluate(async () => { await document.fonts.ready; const f = (s) => getComputedStyle(document.querySelector(s)).fontFamily; return /Foramte/.test(f(".estudio-titulo h1")) && /Grift/.test(f(".tecla")) && /Morguns/.test(f(".visor-conta")) && document.fonts.check("40px Foramte") && document.fonts.check("16px Grift") && document.fonts.check("40px 'Morguns Condensed'"); }), nome + ": as três fontes novas carregam do próprio site");
+  checa(await p.evaluate(() => { const m = document.querySelector(".gravacao .mic"); return m.complete && m.naturalWidth > 0 && getComputedStyle(document.querySelector(".cabine-miolo"), "::before").backgroundImage.includes("cabine-fundo"); }), nome + ": as fotos da cabine (microfone e fitas ao fundo) carregam");
+  await p.locator(".chave").click();
+  checa((await p.locator(".chave span").innerText()).includes("ativo") && (await p.locator(".gravacao-lado .dica").innerText()).includes("fone"), nome + ": o monitoramento liga e avisa para usar fone");
+  await p.locator(".chave").click();
   await p.locator(".tecla-rec").click();
   const gravando = await p.waitForSelector(".visor.is-vivo", { timeout: 8000 }).then(() => true).catch(() => false);
   checa(gravando, nome + ": grava pelo microfone");
@@ -184,6 +189,11 @@ async function tamanho(nav, nome, opcoes) {
   await p.setInputFiles("input[name=importar]", { name: "Riser_VentoLongo_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() });
   checa(await p.waitForSelector(".trecho-musica", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": o arquivo importado entra na trilha escolhida");
   checa((await p.locator(".trecho-musica .trecho-nome").innerText()) === "Riser VentoLongo", nome + ": o trecho mostra o nome limpo do arquivo");
+  checa(await p.evaluate(() => { const c = document.querySelector(".lt-cabecas").getBoundingClientRect(), f = document.querySelector(".lt-faixas").getBoundingClientRect(); return Math.abs(c.right - f.left) < 1.5; }), nome + ": os nomes das trilhas não cobrem o começo dos trechos");
+  { /* soltar um arquivo direto na trilha de efeitos */
+    await p.evaluate(async (b64) => { const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), dt = new DataTransfer(); dt.items.add(new File([bin], "Porta_rangendo.wav", { type: "audio/wav" })); const f = document.querySelector(".lt-faixas"), r = f.getBoundingClientRect(); f.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 30, clientY: r.bottom - 10 })); }, wav().toString("base64"));
+    checa(await p.waitForSelector(".trecho-efeitos", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": soltar um arquivo numa trilha põe o som ali");
+    await p.locator(".lt").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await p.locator(".trecho-efeitos").click(); await p.getByRole("button", { name: "Apagar o trecho escolhido" }).click(); }
   checa(await p.evaluate(() => { const c = document.querySelector(".trecho-musica canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }), nome + ": o trecho desenha a onda do som");
   await p.locator(".lt").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
   await p.getByRole("button", { name: "Mostrar a fita inteira" }).click(); await p.waitForTimeout(150);

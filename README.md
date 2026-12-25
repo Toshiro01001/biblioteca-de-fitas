@@ -80,11 +80,11 @@ O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e fa
 
 ## Licenças
 
-As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, Courier Prime e Literata.
+As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, lamejs e Literata.
 
 As capas das fitas e a faixa que separa as seções usam três texturas do pack do Inverse for Designers, em versões reduzidas (nota em `licencas/texturas-inverse-nota.txt`).
 
-Os títulos usam a fonte Swarsh Daisy, que veio do pack de fontes do Inverse for Designers, assinatura minha. Ela não é de licença aberta: a nota está em `licencas/swarsh-daisy-nota.txt` e os arquivos dela não devem ser copiados para outro projeto.
+As fontes do site vieram do pack do Inverse for Designers, assinatura minha: Foramte nos títulos, Grift nos botões e textos de tela, Morguns Condensed nos números e SA Yesenin na etiqueta da cabine. Elas não são de licença aberta: a nota está em `licencas/fontes-inverse-nota.txt` e os arquivos não devem ser copiados para outro projeto. O texto das histórias usa a Literata, de licença aberta.
 
 ## Segurança
 
