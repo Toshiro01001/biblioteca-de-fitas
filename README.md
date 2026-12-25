@@ -18,6 +18,7 @@ O desenho segue o mockup que eu fiz: menu ao lado, busca em cima e a fita em des
 - **A entrada.** A foto de uma TV de tubo ligada numa biblioteca escura. O chuvisco da tela é animado de verdade, a luz no chão pisca junto e a cena se mexe de leve com o mouse. O primeiro toque liga o chiado (feito na hora, sem arquivo de som), e o botão "som ligado" no canto desliga. Tocar na TV mostra o nome da estação e abre o painel.
 - **O início.** No topo, a foto de uma fita com o selo "podcast", o nome, a chamada e o botão de ouvir. Embaixo vêm as últimas fitas em cartões e a estante em leque. As capas são a foto de um estojo de fita, com o número e o título escritos no rótulo.
 - **A Cabine de Gravação** (`#/cabine`, só para o dono). Um estúdio dentro do navegador: gravar pelo microfone (com pausar e finalizar), importar áudio, montar a fita numa linha do tempo de três trilhas (Narração, Música de fundo e Efeitos sonoros), ajustar os volumes e exportar tudo misturado em MP3. A ficha da fita, logo abaixo, põe no ar. "Salvar projeto" e a biblioteca de sons ficam guardados só no aparelho de quem grava.
+- **Privacidade** (`#/privacidade`). O que o site guarda e o que não guarda. Resumo: nada de quem visita, sem cookies e sem contador de visitas.
 - **A página da fita.** Capa, título, botão de ouvir, voltar 15 s, avançar 30 s, velocidade (1x, 1,25x, 1,5x e 0,75x) e a régua do tempo. Duas abas: Sobre (a sinopse) e Texto (a história escrita). O botão redondo copia o link.
 - **O toca-fitas.** No computador fica no pé do menu; no celular, logo acima dos botões.
 

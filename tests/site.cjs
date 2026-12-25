@@ -25,7 +25,7 @@ const CAPTURAS = process.env.CAPTURAS === "1";
 const CAP_DIR = path.join(RAIZ, "tests", "capturas");
 const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const MIC = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"];
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
+const TIPOS = { ".xml": "application/xml", ".jpg": "image/jpeg", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
 
 const falhas = [];
 let feitas = 0;
@@ -76,6 +76,9 @@ async function simular(pagina, { dono = true, fora = false, trilha = false } = {
     if (u.startsWith("/auth/v1/user") && m === "PUT") return rota.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: "u1", email: "teste@exemplo.invalid" }) });
     if (u.startsWith("/rest/v1/rpc/sou_dono")) return rota.fulfill({ status: 200, headers: h, body: String(dono) });
     if (u.startsWith("/storage/v1/object/public/")) return rota.fulfill({ status: 200, headers: { ...h, "content-type": "audio/wav", "accept-ranges": "bytes" }, body: wav() });
+    if (u.startsWith("/storage/v1/object/authenticated/") && m === "GET") return rota.fulfill({ status: q.headers().authorization ? 200 : 400, headers: { ...h, "content-type": "audio/wav" }, body: wav() });
+    if (u.startsWith("/storage/v1/object/") && m === "DELETE") return rota.fulfill({ status: 200, headers: h, body: "{}" });
+    if (u.startsWith("/rest/v1/fitas") && m === "PATCH") { const id = decodeURIComponent((u.match(/id=eq\.([^&]+)/) || [])[1] || ""), f = estado.fitas.find((x) => x.id === id); if (!f) return rota.fulfill({ status: 200, headers: h, body: "[]" }); Object.assign(f, JSON.parse(q.postData())); return rota.fulfill({ status: 200, headers: h, body: JSON.stringify([f]) }); }
     if (u.startsWith("/storage/v1/object/") && m === "POST") return rota.fulfill({ status: 200, headers: h, body: '{"Key":"x"}' });
     if (u.startsWith("/rest/v1/fitas") && m === "GET") {
       if (u.includes("select=texto")) return rota.fulfill({ status: 200, headers: h, body: JSON.stringify([{ texto: estado.fitas[estado.fitas.length - 1].texto }]) });
@@ -102,7 +105,7 @@ async function tamanho(nav, nome, opcoes) {
   const { ctx, p, erros, estado } = await abrir(nav, opcoes);
   await p.goto(BASE + "?cena=0&tv=0"); await p.waitForSelector(".linha");
   checa((await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).includes("script-src 'self'"), nome + ": a política de segurança está na página");
-  checa(await p.evaluate((s) => [...document.querySelectorAll("script[src],link[href],img[src],source[srcset]")].every((e) => { const u = e.src || e.href || e.srcset || ""; return !/^https?:/.test(u) || u.startsWith(location.origin) || (e.tagName === "A"); }), SERVIDOR), nome + ": nenhum arquivo vem de endereço de fora");
+  checa(await p.evaluate((s) => [...document.querySelectorAll("script[src],link[href]:not([rel=canonical]),img[src],source[srcset]")].every((e) => { const u = e.src || e.href || e.srcset || ""; return !/^https?:/.test(u) || u.startsWith(location.origin) || (e.tagName === "A"); }), SERVIDOR), nome + ": nenhum arquivo vem de endereço de fora");
   checa((await p.locator(".linha").count()) === 2, nome + ": a lista traz a fita do servidor e a nota 000");
   checa((await p.locator(".estante .cf-card").count()) === 7 && (await p.locator(".estante a.cf-card").count()) === 2, nome + ": a estante abre sete fitas em leque, duas gravadas e cinco virgens");
   checa((await p.locator('.estante a.cf-card[href="#/fita/001"] .capa-num').innerText()) === "001", nome + ": a capa da fita mostra o número e leva para a página dela");
@@ -235,6 +238,25 @@ async function tamanho(nav, nome, opcoes) {
   await p.waitForFunction(() => /está no ar/.test((document.querySelector(".ficha .aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
   checa(/está no ar/.test(await p.locator(".ficha .aviso").innerText().catch(() => "")), nome + ": pôr no ar grava e confirma");
   checa(estado.pedidos.some((x) => x.startsWith("POST /storage/v1/object/fitas/") && x.endsWith(".mp3")) && estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": a mixagem foi enviada em MP3 e a fita registrada");
+  /* rascunho em pasta fechada: tirar do ar leva o áudio para "rascunhos"; pôr no ar traz de volta */
+  { const antes = estado.pedidos.length;
+    await p.locator(".ficha-acoes .botao-fraco").click();
+    await p.waitForFunction(() => /Rascunho guardado/.test((document.querySelector(".ficha .aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const feitos = estado.pedidos.slice(antes);
+    checa(feitos.some((x) => x.startsWith("POST /storage/v1/object/rascunhos/")) && feitos.some((x) => x.startsWith("DELETE /storage/v1/object/fitas/")) && feitos.some((x) => x.startsWith("PATCH /rest/v1/fitas")), nome + ": tirar do ar leva o áudio para a pasta fechada e apaga da aberta");
+    checa(feitos.findIndex((x) => x.startsWith("POST /storage/v1/object/rascunhos/")) < feitos.findIndex((x) => x.startsWith("DELETE /storage/v1/object/fitas/")), nome + ": o áudio só é apagado da pasta antiga depois de copiado");
+    checa(await p.waitForFunction(() => { const a = document.querySelector(".previa audio"); return a && a.src.startsWith("blob:"); }, null, { timeout: 8000 }).then(() => true).catch(() => false) && (await p.locator(".previa .rotulo").first().innerText()).includes("pasta fechada"), nome + ": o dono ainda ouve o rascunho, buscado com a chave dele");
+    const meio = estado.pedidos.length;
+    await p.locator(".ficha-acoes .botao").first().click();
+    await p.waitForFunction(() => /está no ar/.test((document.querySelector(".ficha .aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const volta = estado.pedidos.slice(meio);
+    checa(volta.some((x) => x.startsWith("POST /storage/v1/object/fitas/")) && volta.some((x) => x.startsWith("DELETE /storage/v1/object/rascunhos/")), nome + ": pôr no ar de novo traz o áudio para a pasta aberta"); }
+  /* cópia de segurança: baixa um arquivo com todas as fitas e depois cada áudio */
+  { await p.getByRole("button", { name: "Mais opções" }).click();
+    const [primeiro] = await Promise.all([p.waitForEvent("download", { timeout: 10000 }).catch(() => null), p.locator(".mais-lista button", { hasText: "Cópia de segurança" }).click()]);
+    const caminho = primeiro ? await primeiro.path().catch(() => null) : null, conteudo = caminho ? fs.readFileSync(caminho, "utf8") : "";
+    checa(!!primeiro && /^biblioteca-de-fitas-copia-\d{4}-\d{2}-\d{2}\.json$/.test(primeiro.suggestedFilename()) && conteudo.includes("História gravada no teste") && conteudo.includes("Um parágrafo."), nome + ": a cópia de segurança baixa um arquivo com o texto de todas as fitas");
+    checa(await p.waitForFunction(() => /Cópia de segurança feita/.test((document.querySelector(".estudio-cabeca .aviso") || {}).textContent || ""), null, { timeout: 15000 }).then(() => true).catch(() => false), nome + ": a cópia de segurança avisa quando termina"); }
   /* a biblioteca de sons do dono: fica no aparelho e separa por tipo pelo nome do arquivo */
   await p.setInputFiles("input[name=sons]", [{ name: "Impacto_BoomGrave_Intenso_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() }, { name: "Ambiente_Abafado_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() }]);
   checa(await p.waitForFunction(() => document.querySelectorAll(".sons .som").length === 2, null, { timeout: 8000 }).then(() => true).catch(() => false), nome + ": os sons escolhidos entram na biblioteca");
@@ -343,6 +365,20 @@ async function tamanho(nav, nome, opcoes) {
     checa((await c.p.evaluate(() => window.__chiado())) === "parado", "com o som desligado, ligar a TV não faz barulho");
     checa(c.erros.length === 0, "botão de som: console sem erros (" + c.erros.slice(0, 2).join(" | ") + ")");
     await c.ctx.close();
+  }
+  { /* privacidade, nota das fotos e arquivos de busca */
+    const { ctx, p, erros } = await abrir(nav, iphone);
+    await p.goto(BASE + "?tv=0#/privacidade"); await p.waitForSelector(".privacidade h1");
+    checa((await p.locator(".privacidade h1").innerText()) === "Privacidade" && (await p.locator(".privacidade").innerText()).includes("não usa cookies") && (await p.locator('.privacidade a[href="https://github.com/Toshiro01001"]').count()) === 1, "a página de privacidade diz o que o site guarda e dá o contato");
+    checa(await semSobra(p), "a página de privacidade cabe no celular");
+    checa((await p.locator('.rodape-elos a[href="#/privacidade"]').count()) === 1, "o rodapé leva para a privacidade");
+    await p.goto(BASE + "?tv=0#/sobre"); await p.waitForSelector(".sobre-nota");
+    checa((await p.locator(".sobre-nota").innerText()).includes("inteligência artificial"), "a página Sobre avisa que as fotos foram geradas por IA");
+    const mapa = await p.request.get(BASE + "sitemap.xml"), foto = await p.request.get(BASE + "img/compartilhar.jpg");
+    checa(mapa.ok() && (await mapa.text()).includes("<loc>https://toshiro01001.github.io/biblioteca-de-fitas/</loc>"), "o sitemap existe e aponta para o site");
+    checa(foto.ok() && (await foto.body()).length < 300000 && (await p.locator('meta[property="og:image"]').getAttribute("content")).endsWith("/img/compartilhar.jpg"), "a foto do link existe, é leve e está declarada na página");
+    checa(erros.length === 0, "privacidade: console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    await ctx.close();
   }
   { /* reduzir movimento */
     const { ctx, p } = await abrir(nav, { ...pc, reducedMotion: "reduce" });

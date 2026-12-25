@@ -1,0 +1,4 @@
+# Este arquivo só vale de verdade na raiz do domínio (toshiro01001.github.io). Fica aqui para quando o site tiver domínio próprio.
+User-agent: *
+Allow: /
+Sitemap: https://toshiro01001.github.io/biblioteca-de-fitas/sitemap.xml

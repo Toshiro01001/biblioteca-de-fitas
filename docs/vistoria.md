@@ -202,3 +202,22 @@ O que mudou: a cabine ganhou gravação com pausar e finalizar, importação de 
 - **Correção achada na vistoria:** o menu "Mais opções" ficava atrás dos painéis e, no celular, saía da tela. Corrigido e coberto por teste.
 - **Testes:** 365 de 365.
 - **Não conferido:** o som de verdade, aparelho real e o Raio-X desta versão.
+
+## 25/12/2026 (quinta passada): vistoria pelas listas de lançamento e correções
+
+Vistoria completa contra três listas de lançamento (segurança, LGPD e operação). Resultado: nenhuma falha grave, 6 pontos médios e 8 leves. O relatório em PDF foi entregue ao Rodrigo Jr. O que foi corrigido nesta passada:
+
+- **Rascunho em pasta fechada.** Novo balde `rascunhos` no Supabase, privado, com as mesmas travas do balde `fitas` (só o dono envia, troca, apaga e ouve). O áudio de uma fita fora do ar fica nele. Ao pôr no ar ou tirar do ar, a cabine copia o áudio para a pasta certa e só depois apaga da antiga. Antes, o áudio de um rascunho podia ser aberto por quem tivesse o endereço exato.
+- **Áudio trocado não sobra mais no servidor.** Ao enviar um áudio novo para uma fita que já tinha um, o antigo é apagado.
+- **Cópia de segurança.** Botão na cabine que baixa um arquivo com o texto e os dados de todas as fitas e, em seguida, cada áudio. Vai para a pasta de downloads do aparelho; nada é enviado.
+- **Página de privacidade** (`#/privacidade`), com link no rodapé: o que fica no aparelho, quem hospeda, o que a cabine guarda e o contato.
+- **Aviso de IA** na página Sobre: as fotos foram geradas por inteligência artificial.
+- **Busca e compartilhamento:** `sitemap.xml`, endereço canônico, imagem do link (1200 x 630) e `robots.txt` (este só passa a valer com domínio próprio, porque o site mora numa subpasta).
+- **Ferramenta de construção:** Vite atualizado para a versão 8; `npm audit` com 0 alertas, inclusive nos pacotes de desenvolvimento. Saíram os pacotes three e Courier Prime, que não eram mais usados.
+- **Testes sozinhos:** `.github/workflows/testes.yml` roda os testes a cada envio.
+- **Visita automática:** `.github/workflows/acordar.yml` pede a lista de fitas ao Supabase duas vezes por semana, com a chave pública, para o projeto grátis não pausar.
+- **Testes:** 390 de 390.
+
+Continua com o Rodrigo Jr (painéis que só ele alcança): fechar o cadastro aberto no Supabase, ligar a proteção contra senha vazada, conferir os limites de tentativa de login e marcar "Enforce HTTPS" no GitHub Pages.
+
+Não conferido: o caminho da pasta fechada contra o servidor de verdade (os testes usam servidor simulado; as regras do balde foram criadas e lidas pelo conector), e se a visita automática basta para o Supabase não pausar (é o método usual, mas a regra é dele).

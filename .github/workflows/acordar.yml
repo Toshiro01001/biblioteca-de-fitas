@@ -1,0 +1,23 @@
+# O Supabase grátis pausa o projeto depois de uma semana sem uso, e aí as fitas com voz somem do site.
+# Esta visita automática pede a lista de fitas duas vezes por semana, só para o projeto não dormir.
+# Usa a chave pública do site (a mesma que já aparece na página). Não grava nada.
+# Atenção: o GitHub desliga tarefas agendadas de repositório que fica 60 dias sem nenhum envio. Se isso acontecer,
+# ele avisa por e-mail e basta tocar em "Enable workflow" na aba Actions.
+name: Manter a estação acordada
+on:
+  schedule:
+    - cron: '17 9 * * 1,4'   # segundas e quintas, 09:17 UTC (05:17 em Cuiabá)
+  workflow_dispatch:
+permissions: {}
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pedir a lista de fitas
+        run: |
+          codigo=$(curl -sS --retry 3 --retry-delay 20 -o /dev/null -w "%{http_code}" \
+            -H "apikey: sb_publishable_F7fh-ZIVTuPz8SBBZjMQyg_ctQt-n_9" \
+            "https://klzrjjjxllmfqqszkxtb.supabase.co/rest/v1/fitas?select=numero&limit=1")
+          echo "O servidor respondeu: $codigo"
+          test "$codigo" = "200"

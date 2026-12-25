@@ -1,0 +1,28 @@
+# Roda todos os testes do site sozinho, a cada envio para o main e a cada pedido de mudança.
+# Se algum teste falhar, o GitHub mostra um X vermelho ao lado do envio e manda e-mail para o dono do repositório.
+name: Testes do site
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar o navegador de teste
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Rodar os testes (servidor simulado, nada é gravado no servidor de verdade)
+        run: node tests/site.cjs
