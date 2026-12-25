@@ -1,0 +1,2 @@
+lamejs (pacote @breezystack/lamejs)
+Codificador de MP3 usado só na Cabine de Gravação, para transformar a mixagem em MP3. Licença LGPL-3.0 (texto em lamejs-LGPL.txt). Entra na página como arquivo separado (assets/lamejs-*.js), sem alteração; o código-fonte está em https://www.npmjs.com/package/@breezystack/lamejs

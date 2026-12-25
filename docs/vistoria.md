@@ -176,3 +176,18 @@ O que mudou: a entrada passou a ser a foto de uma TV numa biblioteca, com o chuv
 - **Gancho de teste:** a página expõe `window.__chiado()`, que só responde se há som tocando. Não recebe nem devolve dado.
 - **Testes:** 269 de 269, com servidor simulado, em 1280 px, iPhone 13 e 320 px, com "reduzir movimento" e sem WebGL.
 - **Não conferido:** fluidez em aparelho de verdade, o volume do chiado em caixa de som real e o Raio-X desta versão.
+
+## 25/12/2026 (terceira passada): a Cabine de Gravação virou estúdio
+
+O que mudou: a cabine ganhou gravação com pausar e finalizar, importação de áudio, linha do tempo com três trilhas (mover, aparar, cortar, duplicar, apagar, desfazer), mesa de volumes, exportação da mixagem em MP3, biblioteca de sons e "Salvar projeto".
+
+- **Quem entra:** nada mudou. A cabine continua atrás do login, e o servidor continua recusando gravação de quem não é o dono. O estúdio só é montado depois que o servidor confirma o dono.
+- **O que vai para o servidor:** só o que já ia. O MP3 exportado sobe quando o dono toca em "Pôr no ar" ou "Guardar rascunho", pelo mesmo caminho e com os mesmos limites de antes (50 MB, tipos de áudio aceitos). Nenhuma tabela, pasta ou regra nova no Supabase.
+- **O que fica só no aparelho do dono (IndexedDB `biblioteca-fitas-cabine`):** o projeto em andamento (os sons usados e a posição de cada trecho) e a biblioteca de sons. Nada disso é enviado. O teste confere que adicionar sons não gera pedido ao servidor.
+- **Sons do pack:** são arquivos pagos, de uso do Rodrigo Jr. Não entram no repositório público nem no servidor; ele mesmo os adiciona pela tela.
+- **Microfone:** pedido só quando ele toca em "Gravar"; é solto ao finalizar e ao sair da cabine.
+- **Biblioteca nova na página:** lamejs (codificador de MP3, LGPL-3.0), carregado só na hora de exportar, servido do próprio site. Licença em `licencas/`.
+- **Política de segurança:** sem mudança. Nenhuma origem nova, nenhum script ou estilo inline.
+- **Texto para voz:** não foi ligado. Depende de serviço pago com chave secreta, que não pode ficar numa página pública.
+- **Testes:** 350 de 350, com servidor simulado e microfone de mentira, em 1280 px, iPhone 13 e 320 px.
+- **Não conferido:** o som de verdade (volume, qualidade do MP3 ao ouvido), gravação em iPhone real, projetos longos (acima de 20 minutos) e o Raio-X desta versão.

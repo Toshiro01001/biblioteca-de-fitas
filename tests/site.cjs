@@ -5,7 +5,7 @@
    O servidor das fitas (Supabase) é SIMULADO aqui dentro: o teste não toca no servidor de verdade,
    não cria conta e não publica nada. A fita 001 que aparece só existe no teste.
    Confere: política de segurança, console limpo, rolagem horizontal, lista de fitas, toca-fitas (tocar, pausar, régua),
-   página da fita com texto, fita inexistente, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona,
+   página da fita com texto, fita inexistente, cabine (entrar, gravar, importar, cortar, mover, exportar a mixagem, pôr no ar, biblioteca de sons, salvar o projeto), conta que não é dona,
    servidor fora do ar, a entrada com a foto da TV, o chiado, versão sem WebGL e com "reduzir movimento" (foto parada),
    estante de fitas em leque, chuvisco de fita, faixa de caracteres, rodapé com a assinatura e a página 404,
    "Esqueceu a senha?" (pedir o link, chegar pelo link, link vencido) e a trilha de fundo (com uma música de mentira).
@@ -165,22 +165,86 @@ async function tamanho(nav, nome, opcoes) {
   await p.goto(BASE + "?cena=0&tv=0#/cabine"); await p.waitForSelector(".ficha input[name=email]");
   checa(await semSobra(p), nome + ": a entrada da cabine cabe na tela");
   await p.fill("input[name=email]", "teste@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
-  await p.waitForSelector(".mesa");
+  await p.waitForSelector(".estudio");
+  await p.waitForFunction(() => document.querySelector("input[name=numero]").value !== "", null, { timeout: 5000 }).catch(() => {});
   checa((await p.inputValue("input[name=numero]")) === "002", nome + ": a cabine sugere o próximo número");
-  await p.locator(".gravador .botao").click();
-  const gravando = await p.waitForSelector(".gravador.is-gravando", { timeout: 8000 }).then(() => true).catch(() => false);
+  checa((await p.locator(".estudio-titulo h1").innerText()) === "Cabine de Gravação" && (await p.locator('.menu a[href="#/cabine"][aria-current="page"]').count()) === 1, nome + ": a cabine abre dentro do painel, com o menu marcando onde estou");
+  checa((await p.locator(".lt-cabecas .lt-cabeca").count()) === 3 && (await p.locator(".canais .canal").count()) === 4, nome + ": a linha do tempo tem três trilhas e a mesa tem os quatro volumes");
+  checa(await p.locator(".estudio-acoes .tecla-cheia").isDisabled(), nome + ": sem som na linha do tempo não dá para exportar");
+  await p.locator(".tecla-rec").click();
+  const gravando = await p.waitForSelector(".visor.is-vivo", { timeout: 8000 }).then(() => true).catch(() => false);
   checa(gravando, nome + ": grava pelo microfone");
-  if (gravando) { await p.waitForTimeout(1500); await p.locator(".gravador .botao").click(); checa(await p.waitForSelector(".previa audio", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": a gravação vira prévia para ouvir antes de enviar"); }
+  if (gravando) {
+    await p.waitForTimeout(1500);
+    checa((await p.locator(".visor-conta").innerText()) !== "00:00:00", nome + ": o relógio da gravação anda");
+    await p.getByRole("button", { name: "Finalizar" }).click();
+    checa(await p.waitForSelector(".trecho-narracao", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": a gravação entra na trilha Narração");
+  }
+  await p.locator("#aba-importar").click();
+  await p.setInputFiles("input[name=importar]", { name: "Riser_VentoLongo_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() });
+  checa(await p.waitForSelector(".trecho-musica", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": o arquivo importado entra na trilha escolhida");
+  checa((await p.locator(".trecho-musica .trecho-nome").innerText()) === "Riser VentoLongo", nome + ": o trecho mostra o nome limpo do arquivo");
+  checa(await p.evaluate(() => { const c = document.querySelector(".trecho-musica canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }), nome + ": o trecho desenha a onda do som");
+  await p.locator(".lt").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  await p.getByRole("button", { name: "Mostrar a fita inteira" }).click(); await p.waitForTimeout(150);
+  await p.getByRole("button", { name: "Ferramenta tesoura" }).click();
+  { const r = await p.locator(".trecho-musica").boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); }
+  checa((await p.locator(".trecho-musica").count()) === 2, nome + ": a tesoura corta o trecho em dois");
+  if ((await p.locator(".trecho-musica").count()) !== 2) { await p.screenshot({ path: "/tmp/falha-" + nome.replace(/ /g, "") + ".png" }); throw new Error("corte falhou em " + nome + ": " + JSON.stringify(await p.locator(".trecho").evaluateAll((l) => l.map((e) => [e.className, e.style.left, e.style.width, JSON.stringify(e.getBoundingClientRect())])))); }
+  await p.getByRole("button", { name: "Desfazer" }).click();
+  checa((await p.locator(".trecho-musica").count()) === 1, nome + ": desfazer junta de novo");
+  await p.getByRole("button", { name: "Refazer" }).click();
+  checa((await p.locator(".trecho-musica").count()) === 2, nome + ": refazer corta de novo");
+  await p.getByRole("button", { name: "Ferramenta de mover e aparar" }).click();
+  { const t = p.locator(".trecho-musica").first(), antes = await t.getAttribute("aria-label"); await t.focus(); await p.keyboard.press("Shift+ArrowRight");
+    checa((await p.locator(".trecho-musica").first().getAttribute("aria-label")) !== antes, nome + ": as setas do teclado movem o trecho");
+    await p.locator(".lt").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); const u = p.locator(".trecho-musica").last(); const r = await u.boundingBox();
+    await p.mouse.move(r.x + r.width - 30, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + r.width - 10, r.y + r.height / 2 + 66, { steps: 6 }); await p.mouse.up();
+    checa((await p.locator(".trecho-efeitos").count()) === 1, nome + ": arrastar leva o trecho para outra trilha (" + (await p.locator(".trecho").evaluateAll((l) => l.map((e) => e.className.replace("trecho trecho-", "") + "@" + e.style.left)).catch(() => [])).join(", ") + " | " + JSON.stringify(r) + ")"); }
+  if ((await p.locator(".trecho-efeitos").count()) === 0) throw new Error("arrasto falhou em " + nome + ": " + falhas.slice(-1)[0]);
+  await p.locator(".lt").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await p.locator(".trecho-efeitos").click(); await p.getByRole("button", { name: "Apagar o trecho escolhido" }).click();
+  checa((await p.locator(".trecho-efeitos").count()) === 0, nome + ": apagar tira o trecho escolhido");
+  await p.getByRole("button", { name: "Calar Música de fundo" }).click();
+  checa((await p.getByRole("button", { name: "Calar Música de fundo" }).getAttribute("aria-pressed")) === "true", nome + ": dá para calar uma trilha");
+  await p.getByRole("button", { name: "Calar Música de fundo" }).click();
+  await p.getByRole("button", { name: "Voltar ao começo" }).click(); await p.locator(".tocar").click(); await p.waitForTimeout(700);
+  checa((await p.locator(".transporte-conta span").first().innerText()) !== "00:00:00" || (await p.locator(".tocar").getAttribute("aria-label")) === "Pausar", nome + ": a linha do tempo toca e o relógio anda");
+  await foto(p, nome + "-cabine");
+  if ((await p.locator(".tocar").getAttribute("aria-label")) === "Pausar") await p.locator(".tocar").click();
+  await p.fill("input[name=titulo]", "História gravada no teste"); await p.fill("textarea[name=texto]", "");
+  await p.locator(".ficha-acoes .botao").first().click(); await p.waitForTimeout(300);
+  checa(!estado.pedidos.includes("POST /rest/v1/fitas") && (await p.locator(".ficha .aviso").last().innerText()).includes("Exportar fita"), nome + ": sem exportar, a fita não vai ao ar e a tela diz o que falta");
+  await p.fill("input[name=titulo]", "");
+  await p.locator(".estudio-acoes .tecla-cheia").click();
+  checa(await p.waitForSelector(".previa audio", { timeout: 40000 }).then(() => true).catch(() => false), nome + ": exportar mistura as trilhas num áudio só");
+  checa((await p.locator(".previa .rotulo").innerText()).includes("mixagem exportada"), nome + ": a ficha mostra a mixagem para ouvir antes de enviar");
   await p.locator(".ficha-acoes .botao").first().click(); await p.waitForTimeout(300);
   checa(!estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": sem título a fita não vai ao ar");
   await p.fill("input[name=titulo]", "História gravada no teste"); await p.fill("textarea[name=texto]", "Um parágrafo.");
   await p.locator(".ficha-acoes .botao").first().click();
-  await p.waitForFunction(() => /está no ar/.test((document.querySelector(".aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
-  checa(/está no ar/.test(await p.locator(".aviso").innerText().catch(() => "")), nome + ": pôr no ar grava e confirma");
-  checa(estado.pedidos.some((x) => x.startsWith("POST /storage/v1/object/fitas/")) && estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": o áudio foi enviado e a fita registrada");
-  checa(await semSobra(p), nome + ": a mesa da cabine cabe na tela");
-  await foto(p, nome + "-cabine", true);
-  await p.locator(".mesa-cabeca button", { hasText: "Sair" }).click(); await p.waitForSelector(".ficha input[name=email]");
+  await p.waitForFunction(() => /está no ar/.test((document.querySelector(".ficha .aviso") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  checa(/está no ar/.test(await p.locator(".ficha .aviso").innerText().catch(() => "")), nome + ": pôr no ar grava e confirma");
+  checa(estado.pedidos.some((x) => x.startsWith("POST /storage/v1/object/fitas/") && x.endsWith(".mp3")) && estado.pedidos.includes("POST /rest/v1/fitas"), nome + ": a mixagem foi enviada em MP3 e a fita registrada");
+  /* a biblioteca de sons do dono: fica no aparelho e separa por tipo pelo nome do arquivo */
+  await p.setInputFiles("input[name=sons]", [{ name: "Impacto_BoomGrave_Intenso_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() }, { name: "Ambiente_Abafado_byeditorpro.wav", mimeType: "audio/wav", buffer: wav() }]);
+  checa(await p.waitForFunction(() => document.querySelectorAll(".sons .som").length === 2, null, { timeout: 8000 }).then(() => true).catch(() => false), nome + ": os sons escolhidos entram na biblioteca");
+  checa((await p.locator(".sons h3").allInnerTexts()).join("|") === "Ambientes|Impactos", nome + ": a biblioteca separa os sons por tipo");
+  await p.fill("input[name=busca-sons]", "boom");
+  checa((await p.locator(".sons .som").count()) === 1, nome + ": a busca filtra os sons");
+  await p.getByRole("button", { name: "Pôr Impacto BoomGrave Intenso na linha do tempo" }).click();
+  checa(await p.waitForSelector(".trecho-efeitos", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": o som da biblioteca entra na trilha de efeitos");
+  checa(!estado.pedidos.some((x) => /sons|biblioteca/.test(x)), nome + ": a biblioteca de sons não manda nada para o servidor");
+  /* salvar o projeto e reabrir a página */
+  await p.locator(".estudio-acoes .tecla-grande").first().click();
+  checa(await p.waitForSelector(".estado-salvo", { timeout: 8000 }).then(() => true).catch(() => false), nome + ": salvar projeto guarda no aparelho");
+  const antesDeRecarregar = await p.locator(".trecho").count();
+  await p.reload(); await p.waitForSelector(".estudio");
+  checa(await p.waitForFunction((n) => document.querySelectorAll(".trecho").length === n, antesDeRecarregar, { timeout: 10000 }).then(() => true).catch(() => false), nome + ": ao reabrir, o projeto salvo volta para a linha do tempo");
+  checa((await p.locator(".sons .som").count()) === 2, nome + ": ao reabrir, a biblioteca de sons continua lá");
+  checa(await semSobra(p), nome + ": a cabine cabe na tela, sem rolar de lado");
+  checa(await p.evaluate(() => [...document.querySelectorAll(".estudio button:not([disabled]), .estudio select, .estudio a")].filter((b) => b.offsetParent && !b.closest(".lt-ms")).every((b) => { const r = b.getBoundingClientRect(); return r.height >= 24 && r.width >= 24; })), nome + ": os botões da cabine têm tamanho de toque");
+  await foto(p, nome + "-cabine-inteira", true);
+  await p.getByRole("button", { name: "Mais opções" }).click(); await p.locator(".mais-lista button", { hasText: "Sair" }).click(); await p.waitForSelector(".ficha input[name=email]");
   checa(await p.evaluate(() => localStorage.getItem("biblioteca-fitas:sessao") === null), nome + ": sair apaga a sessão do aparelho");
   checa(erros.length === 0, nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
   await ctx.close();
@@ -199,7 +263,7 @@ async function tamanho(nav, nome, opcoes) {
     const { ctx, p } = await abrir(nav, pc, { dono: false });
     await p.goto(BASE + "?cena=0&tv=0#/cabine"); await p.fill("input[name=email]", "outra@exemplo.invalid"); await p.fill("input[name=senha]", "senha-de-teste-123"); await p.locator(".ficha .botao").click();
     await p.waitForSelector(".ficha-nota strong");
-    checa((await p.locator(".mesa").count()) === 0, "conta que não é dona não vê a mesa de gravação");
+    checa((await p.locator(".estudio").count()) === 0, "conta que não é dona não vê a mesa de gravação");
     await ctx.close();
   }
   { /* servidor fora do ar */
@@ -213,7 +277,7 @@ async function tamanho(nav, nome, opcoes) {
     await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(500);
     checa(await semSobra(p), "início em " + nome + ": não rola de lado");
     await foto(p, "inicio-" + nome);
-    await p.evaluate(() => document.querySelector(".estante").scrollIntoView({ block: "center" })); await p.waitForTimeout(2600);
+    await p.evaluate(() => document.querySelector(".estante").scrollIntoView({ block: "center", behavior: "instant" })); await p.waitForTimeout(2600);
     checa(await p.evaluate(() => [...document.querySelectorAll(".estante .cf-card")].filter((c) => getComputedStyle(c).opacity === "1").length === 7), "estante em " + nome + ": as sete fitas entram no leque");
     checa((await p.locator(".estante canvas").count()) === 4, "estante em " + nome + ": o chuvisco de fita está por cima");
     await foto(p, "estante-" + nome);
@@ -297,7 +361,7 @@ async function tamanho(nav, nome, opcoes) {
     checa(await semSobra(p), "senha nova em " + nome + ": não rola de lado");
     await p.fill("input[name=senha]", "senha-nova-de-teste"); await p.fill("input[name=de-novo]", "senha-diferente-123"); await p.locator(".ficha .botao").click();
     checa((await p.locator(".ficha .aviso").innerText()).includes("iguais") && !estado.pedidos.includes("PUT /auth/v1/user"), "senha nova em " + nome + ": senhas diferentes não são enviadas");
-    await p.fill("input[name=de-novo]", "senha-nova-de-teste"); await p.locator(".ficha .botao").click(); await p.waitForSelector(".mesa");
+    await p.fill("input[name=de-novo]", "senha-nova-de-teste"); await p.locator(".ficha .botao").click(); await p.waitForSelector(".estudio");
     checa(estado.pedidos.includes("PUT /auth/v1/user"), "senha nova em " + nome + ": a senha nova vai para o servidor e a cabine abre");
     await foto(p, "senha-nova-" + nome);
     await ctx.close();
