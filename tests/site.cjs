@@ -6,7 +6,7 @@
    não cria conta e não publica nada. A fita 001 que aparece só existe no teste.
    Confere: política de segurança, console limpo, rolagem horizontal, lista de fitas, toca-fitas (tocar, pausar, régua),
    página da fita com texto, fita inexistente, cabine (entrar, gravar pelo microfone, pôr no ar), conta que não é dona,
-   servidor fora do ar, estúdio em WebGL forçado, versão sem WebGL e com "reduzir movimento" (foto parada),
+   servidor fora do ar, a entrada com a foto da TV, o chiado, versão sem WebGL e com "reduzir movimento" (foto parada),
    estante de fitas em leque, chuvisco de fita, faixa de caracteres, rodapé com a assinatura e a página 404,
    "Esqueceu a senha?" (pedir o link, chegar pelo link, link vencido) e a trilha de fundo (com uma música de mentira).
    Com CAPTURAS=1 salva PNGs em tests/capturas. */
@@ -107,7 +107,10 @@ async function tamanho(nav, nome, opcoes) {
   checa((await p.locator(".estante .cf-card").count()) === 7 && (await p.locator(".estante a.cf-card").count()) === 2, nome + ": a estante abre sete fitas em leque, duas gravadas e cinco virgens");
   checa((await p.locator('.estante a.cf-card[href="#/fita/001"] .capa-num').innerText()) === "001", nome + ": a capa da fita mostra o número e leva para a página dela");
   checa((await p.locator(".topo .botao").innerText()).includes("001"), nome + ": o botão do topo chama a fita com voz mais nova");
-  checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), nome + ": com ?cena=0 o topo é a foto parada");
+  checa(await p.evaluate(() => { const i = document.querySelector(".topo-foto img"); return i.complete && i.naturalWidth > 0 && /topo-fita/.test(i.currentSrc); }) && (await p.locator(".topo canvas").count()) === 0, nome + ": o topo é a foto da fita, sem cena 3D");
+  checa((await p.locator(".topo .pilula").innerText()).toLowerCase().includes("podcast"), nome + ": o topo leva o selo de podcast");
+  checa(await p.evaluate(() => { const c = document.querySelector(".lista-cartoes .capa"); const r = c.getBoundingClientRect(); return getComputedStyle(c).backgroundImage.includes("estojo") && Math.abs(r.height / r.width - 16 / 9) < 0.06; }), nome + ": a capa é o estojo fotografado, em pé");
+  checa(await p.evaluate(() => { const t = document.querySelector(".lista-cartoes .capa-titulo"), r = document.querySelector(".lista-cartoes .capa-rotulo"); const a = t.getBoundingClientRect(), b = r.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.right <= b.right + 1; }), nome + ": o título cabe dentro do rótulo do estojo");
   checa(await semSobra(p), nome + ": a página inicial não rola de lado");
   await foto(p, nome + "-inicio", true);
   /* o painel: menu, busca e as listas */
@@ -205,12 +208,11 @@ async function tamanho(nav, nome, opcoes) {
     checa((await p.locator(".linha").count()) === 1 && (await p.locator(".grade .aviso").count()) === 1, "com o servidor fora do ar a página mostra a nota 000 e um aviso");
     await ctx.close();
   }
-  for (const [nome, opc] of [["1366", { viewport: { width: 1366, height: 768 } }], ["iPhone 13", iphone]]) { /* estúdio em WebGL */
+  for (const [nome, opc] of [["1366", { viewport: { width: 1366, height: 768 } }], ["iPhone 13", iphone]]) { /* estante, sobre e rodapé */
     const { ctx, p, erros } = await abrir(nav, opc);
-    await p.goto(BASE + "?cena=1&tv=0"); await p.waitForSelector(".topo.is-viva", { timeout: 20000 }).catch(() => {});
-    checa((await p.locator(".topo").getAttribute("class")).includes("is-viva") && (await p.locator(".topo-palco canvas").count()) === 1, "estúdio em " + nome + ": a cena 3D liga");
-    checa(await semSobra(p), "estúdio em " + nome + ": não rola de lado");
-    await foto(p, "estudio-" + nome);
+    await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(500);
+    checa(await semSobra(p), "início em " + nome + ": não rola de lado");
+    await foto(p, "inicio-" + nome);
     await p.evaluate(() => document.querySelector(".estante").scrollIntoView({ block: "center" })); await p.waitForTimeout(2600);
     checa(await p.evaluate(() => [...document.querySelectorAll(".estante .cf-card")].filter((c) => getComputedStyle(c).opacity === "1").length === 7), "estante em " + nome + ": as sete fitas entram no leque");
     checa((await p.locator(".estante canvas").count()) === 4, "estante em " + nome + ": o chuvisco de fita está por cima");
@@ -222,7 +224,7 @@ async function tamanho(nav, nome, opcoes) {
     checa((await p.locator('.rodape .assinatura img[alt="M1L!"]').count()) === 1 && (await p.locator(".rodape .rtj-vivo").count()) === 1, "rodapé em " + nome + ": a assinatura M1L! | RTJ está lá");
     checa((await p.locator(".rodape-reticula").count()) === 1, "rodapé em " + nome + ": o nome em pontos está lá");
     await foto(p, "rodape-" + nome);
-    checa(erros.length === 0, "estúdio em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
+    checa(erros.length === 0, "páginas em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
     await ctx.close();
   }
   for (const [nome, opc] of [["1280", pc], ["iPhone 13", iphone], ["320", { viewport: { width: 320, height: 640 } }]]) { /* a entrada: a TV em chuvisco */
@@ -231,14 +233,21 @@ async function tamanho(nav, nome, opcoes) {
     checa((await p.locator(".casa").getAttribute("inert")) !== null && (await p.locator(".tv-tela canvas").count()) === 1, "entrada em " + nome + ": a TV aparece na frente e o painel fica parado atrás");
     checa(await p.evaluate(() => { const c = document.querySelector(".tv-tela canvas"), d = c.getContext("2d").getImageData(0, 0, 40, 40).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1]; return s > 0; }), "entrada em " + nome + ": a tela mostra o chuvisco");
     checa(await semSobra(p) && await p.evaluate(() => { const r = document.querySelector(".tv").getBoundingClientRect(), d = document.querySelector(".entrada-dica").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && d.bottom <= innerHeight; }), "entrada em " + nome + ": a TV e o aviso cabem na tela");
+    checa(await p.evaluate(() => { const i = document.querySelector(".cena > img"); return i.complete && i.naturalWidth > 0; }), "entrada em " + nome + ": a foto da TV na biblioteca carrega");
+    checa(await p.evaluate(async () => { const c = document.querySelector(".tv-tela canvas"), l = () => Array.from(c.getContext("2d").getImageData(0, 0, 30, 30).data).join(); const a = l(); await new Promise((r) => setTimeout(r, 400)); return a !== l(); }), "entrada em " + nome + ": o chuvisco se mexe");
+    checa(await p.evaluate(() => { const t = document.querySelector(".tv-tela").getBoundingClientRect(); return t.width >= 60 && t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight; }), "entrada em " + nome + ": a tela da TV fica inteira à vista");
+    checa((await p.evaluate(() => window.__chiado())) === "parado", "entrada em " + nome + ": antes do toque não há som");
+    checa((await p.locator(".entrada-som").getAttribute("aria-pressed")) === "true" && await p.evaluate(() => { const r = document.querySelector(".entrada-som").getBoundingClientRect(); return r.height >= 44; }), "entrada em " + nome + ": o botão de som existe e é fácil de tocar");
     await foto(p, "entrada-" + nome);
     await p.locator(".tv").click(); await p.waitForSelector(".entrada.is-titulo");
+    checa((await p.evaluate(() => window.__chiado())) === "running", "entrada em " + nome + ": o toque liga o chiado");
     checa((await p.locator(".tv-nome").innerText()).replace(/\s+/g, " ").toLowerCase().includes("biblioteca de fitas"), "entrada em " + nome + ": o toque liga o nome da estação na tela");
     await p.waitForTimeout(700); await foto(p, "entrada-titulo-" + nome);
     await p.waitForSelector(".entrada", { state: "detached", timeout: 6000 }).catch(() => {});
     checa((await p.locator(".entrada").count()) === 0 && (await p.locator(".casa").getAttribute("inert")) === null && (await p.locator(".topo").count()) === 1, "entrada em " + nome + ": depois da TV o painel abre");
     await p.reload(); await p.waitForSelector(".linha");
     checa((await p.locator(".entrada").count()) === 0, "entrada em " + nome + ": na mesma visita a TV não aparece de novo");
+    checa((await p.evaluate(() => window.__chiado())) === "parado", "entrada em " + nome + ": depois de entrar o chiado desliga");
     checa(erros.length === 0, "entrada em " + nome + ": console sem erros (" + erros.slice(0, 2).join(" | ") + ")");
     await ctx.close();
   }
@@ -252,11 +261,19 @@ async function tamanho(nav, nome, opcoes) {
     await b.p.waitForSelector(".entrada", { state: "detached", timeout: 2000 }).catch(() => {});
     checa((await b.p.locator(".entrada").count()) === 0, 'com "reduzir movimento" a TV fica parada e a tecla Enter entra direto');
     await b.ctx.close();
+    const c = await abrir(nav, pc); /* o botão de som: desligar vale para a visita e fica guardado */
+    await c.p.goto(BASE); await c.p.waitForSelector(".entrada .tv");
+    await c.p.locator(".entrada-som").click();
+    checa((await c.p.locator(".entrada-som").innerText()).includes("desligado") && (await c.p.evaluate(() => localStorage.getItem("biblioteca-fitas:chiado"))) === "nao", "o botão de som desliga o chiado e guarda a escolha");
+    await c.p.locator(".tv").click(); await c.p.waitForSelector(".entrada.is-titulo");
+    checa((await c.p.evaluate(() => window.__chiado())) === "parado", "com o som desligado, ligar a TV não faz barulho");
+    checa(c.erros.length === 0, "botão de som: console sem erros (" + c.erros.slice(0, 2).join(" | ") + ")");
+    await c.ctx.close();
   }
   { /* reduzir movimento */
     const { ctx, p } = await abrir(nav, { ...pc, reducedMotion: "reduce" });
     await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(800);
-    checa((await p.locator(".topo").getAttribute("class")).includes("is-foto") && (await p.locator(".topo-palco canvas").count()) === 0, 'com "reduzir movimento" o topo é a foto e a cena não liga');
+    checa(await p.evaluate(() => getComputedStyle(document.querySelector(".topo-foto img")).animationName === "none"), 'com "reduzir movimento" a foto do topo fica parada');
     checa((await p.locator(".topo-texto h1").innerText()) === "A Biblioteca de Fitas", 'com "reduzir movimento" o título aparece inteiro, sem animação');
     checa((await p.locator(".estante canvas").count()) === 0, 'com "reduzir movimento" o chuvisco de fita não liga');
     await ctx.close();
@@ -329,8 +346,7 @@ async function tamanho(nav, nome, opcoes) {
     const semGl = await chromium.launch({ args: ["--disable-gpu", "--disable-webgl", "--disable-webgl2", "--disable-software-rasterizer"] });
     const { ctx, p, erros } = await abrir(semGl, pc);
     await p.goto(BASE + "?tv=0"); await p.waitForSelector(".linha"); await p.waitForTimeout(2500);
-    checa((await p.locator(".topo").getAttribute("class")).includes("is-foto"), "sem WebGL o topo fica na foto");
-    checa(await p.evaluate(() => { const i = document.querySelector(".topo-foto img"); return i.complete && i.naturalWidth > 0; }), "sem WebGL a foto do estúdio carrega");
+    checa(await p.evaluate(() => { const i = document.querySelector(".topo-foto img"); return i.complete && i.naturalWidth > 0; }), "sem WebGL a foto do topo carrega");
     await p.locator(".linha-acao").first().click(); await p.waitForSelector(".barra");
     checa(true, "sem WebGL o toca-fitas funciona igual");
     checa(erros.length === 0, "sem WebGL: console sem erros (" + erros.slice(0, 2).join(" | ") + ")");

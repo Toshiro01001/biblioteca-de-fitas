@@ -15,7 +15,8 @@ O desenho segue o mockup que eu fiz: menu ao lado, busca em cima e a fita em des
 - **A TV de entrada.** Quem chega pela página inicial vê uma TV em chuvisco. Tocar na tela liga o nome da estação e abre o site. Aparece uma vez por visita; quem chega por um link direto de fita não passa por ela.
 - **O menu.** Início, Episódios (as fitas com voz), Arquivos (as fitas só de texto) e Sobre. No computador fica na coluna da esquerda; no celular vira quatro botões no pé da tela.
 - **A busca.** Procura pelo nome, pelo número ou pela sinopse da fita, sem ligar para maiúsculas nem acentos.
-- **O início.** O estúdio continua no topo, agora dentro do painel. Embaixo vêm as últimas fitas em cartões e a estante em leque.
+- **A entrada.** A foto de uma TV de tubo ligada numa biblioteca escura. O chuvisco da tela é animado de verdade, a luz no chão pisca junto e a cena se mexe de leve com o mouse. O primeiro toque liga o chiado (feito na hora, sem arquivo de som), e o botão "som ligado" no canto desliga. Tocar na TV mostra o nome da estação e abre o painel.
+- **O início.** No topo, a foto de uma fita com o selo "podcast", o nome, a chamada e o botão de ouvir. Embaixo vêm as últimas fitas em cartões e a estante em leque. As capas são a foto de um estojo de fita, com o número e o título escritos no rótulo.
 - **A página da fita.** Capa, título, botão de ouvir, voltar 15 s, avançar 30 s, velocidade (1x, 1,25x, 1,5x e 0,75x) e a régua do tempo. Duas abas: Sobre (a sinopse) e Texto (a história escrita). O botão redondo copia o link.
 - **O toca-fitas.** No computador fica no pé do menu; no celular, logo acima dos botões.
 
@@ -55,7 +56,7 @@ A fita 001 que aparece nas capturas é de teste e não existe no site.
 - **Página:** React, compilada. `index.html` carrega o programa, o estilo e as fontes de `assets/`. Esses arquivos são gerados: não edite à mão. A fonte fica num repositório privado e um comando compila e copia para cá.
 - **Servidor das fitas:** Supabase (banco e arquivos de áudio). A página lê a lista de fitas que estão no ar e toca o áudio direto de lá. A chave que aparece no código é pública de propósito: quem protege os dados são as regras do banco.
 - **Fita 000:** mora na própria página (`fitas/`), então aparece mesmo se o servidor cair.
-- **Estúdio do topo:** three.js (WebGL2), desenhado em código. Os rolos e os ponteiros mexem com o volume de verdade da fita. Um fiscal mede os primeiros quadros: se o aparelho não der conta, a cena vira uma foto parada por 7 dias. Sem WebGL2 ou com "reduzir movimento", fica a foto desde o começo.
+- **Fotos:** a TV na biblioteca, a fita do topo e o estojo das capas foram geradas por IA no GetLayers (nota em `licencas/fotos-nota.txt`). O estúdio 3D feito em código e o three.js saíram em 25/12/2026.
 - **Estante em leque:** componente "Card Fan Carousel", do ProfitizeBuild, com GSAP. Cada cartão é a capa de uma fita, desenhada em código. Por cima passa o chuvisco "VHS tracking", da ferramenta Grain do GetLayers.
 - **Faixa de caracteres:** componente "Tipos", do ProfitizeBuild, em WebGL2 puro.
 - **Títulos:** animação "Blur In", do GetLayers, com a biblioteca `spring-text-engine`.
@@ -78,7 +79,7 @@ O teste sobe um servidor local, abre o site em 1280x900, iPhone 13 e 320 px e fa
 
 ## Licenças
 
-As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, three.js, Courier Prime e Literata.
+As licenças das bibliotecas e das fontes que vão dentro da página estão em `licencas/`: React, react-spring, spring-text-engine, GSAP, Courier Prime e Literata.
 
 As capas das fitas e a faixa que separa as seções usam três texturas do pack do Inverse for Designers, em versões reduzidas (nota em `licencas/texturas-inverse-nota.txt`).
 

@@ -163,3 +163,16 @@ O que mudou e o que eu conferi:
 Testes: `node tests/site.cjs`, 239 de 239 checagens, em 1280 px, iPhone 13 e 320 px, com servidor simulado (nenhuma fita de teste foi gravada no servidor de verdade).
 
 Não conferido: fluidez em aparelho de verdade e o Raio-X do ProfitizeBuild, que roda depois de publicar.
+
+## 25/12/2026 (segunda passada): fotos, chuvisco animado e chiado
+
+O que mudou: a entrada passou a ser a foto de uma TV numa biblioteca, com o chuvisco animado por cima da tela; o topo do início virou a foto de uma fita; as capas viraram a foto de um estojo com o número escrito no rótulo; a TV ganhou som de chiado.
+
+- **Som:** o chiado é feito na hora pelo navegador (ruído branco), sem arquivo de áudio e sem pedir nada à internet. Só começa depois do primeiro toque ou tecla, como os navegadores exigem. Há um botão "som ligado / som desligado" na entrada.
+- **O que fica guardado no aparelho:** uma chave nova, `biblioteca-fitas:chiado` (`sim` ou `nao`), só com a escolha do som. Nenhum dado pessoal.
+- **Rede e política de segurança:** nenhuma origem nova. As três fotos são servidas pelo próprio site (`img/` e `assets/`). A política de segurança do `index.html` não mudou.
+- **Biblioteca 3D:** o three.js saiu da página junto com o estúdio antigo. A página ficou mais leve.
+- **Fotos:** geradas por IA no GetLayers, sem pessoa, marca ou lugar de verdade. Nota em `licencas/fotos-nota.txt`.
+- **Gancho de teste:** a página expõe `window.__chiado()`, que só responde se há som tocando. Não recebe nem devolve dado.
+- **Testes:** 269 de 269, com servidor simulado, em 1280 px, iPhone 13 e 320 px, com "reduzir movimento" e sem WebGL.
+- **Não conferido:** fluidez em aparelho de verdade, o volume do chiado em caixa de som real e o Raio-X desta versão.

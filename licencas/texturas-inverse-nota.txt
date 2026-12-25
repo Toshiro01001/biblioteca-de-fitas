@@ -1,2 +1,2 @@
-Texturas LL-TEXTURE 36, 84 e 86
-Vieram do pack de texturas do Inverse for Designers (inversedg.com), assinatura do Rodrigo Jr. No site entram só versões reduzidas e recortadas (poeira das capas, falha de rastreio entre as seções e fita virgem). Os originais não estão neste repositório.
+Textura LL-TEXTURE 86
+Veio do pack de texturas do Inverse for Designers (inversedg.com), assinatura do Rodrigo Jr. No site entra só uma versão reduzida e recortada (a falha de rastreio entre as seções). O original não está neste repositório.
